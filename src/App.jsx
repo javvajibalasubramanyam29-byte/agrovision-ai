@@ -1114,6 +1114,10 @@ function App() {
             <span>{t.footer.rights}</span>
             <span>{t.footer.disclaimer}</span>
           </div>
+
+          <div className="footer-credit">
+            Founded &amp; Developed by <span>J.Bala Subramanyam (balu)</span>
+          </div>
         </div>
       </footer>
     </div>

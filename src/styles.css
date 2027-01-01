@@ -1659,6 +1659,22 @@ tbody tr:last-child td {
   color: rgba(235, 243, 237, 0.65);
 }
 
+.footer-credit {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+  color: rgba(235, 243, 237, 0.62);
+}
+
+.footer-credit span {
+  color: #e2be63;
+  font-weight: 600;
+}
+
 /* ==================== RESPONSIVE ==================== */
 @media (max-width: 1024px) {
   .hero-grid {
