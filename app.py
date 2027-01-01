@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
-from fastapi import FastAPI, File, HTTPException, Request, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
 try:
@@ -18,10 +18,28 @@ except ImportError:
 
 
 BASE_DIR = Path(__file__).resolve().parent
-MODEL_ZIP = BASE_DIR / "agrovision_tomato_tflite.zip"
 MODEL_DIR = Path("/tmp/agrovision_model")
-MODEL_FILE = MODEL_DIR / "tomato_model.tflite"
-CLASS_FILE = MODEL_DIR / "class_names.json"
+API_VERSION = "1.3.0"
+
+MODEL_REGISTRY = {
+    "tomato": {
+        "display_name": "Tomato",
+        "zip_path": BASE_DIR / "agrovision_tomato_tflite.zip",
+        "model_filename": "tomato_model.tflite",
+        "class_filename": "class_names.json",
+        "status": "ready",
+    },
+    "chilli": {
+        "display_name": "Chilli",
+        "zip_path": BASE_DIR / "models" / "agrovision_chilli_tflite.zip",
+        "model_filename": "chilli_model.tflite",
+        "class_filename": "class_names.json",
+        "status": "ready",
+    },
+    "rice": {"display_name": "Rice", "status": "coming_soon"},
+    "groundnut": {"display_name": "Groundnut", "status": "coming_soon"},
+    "cotton": {"display_name": "Cotton", "status": "coming_soon"},
+}
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_REQUEST_BYTES = 6 * 1024 * 1024
@@ -37,7 +55,7 @@ Image.MAX_IMAGE_PIXELS = 20_000_000
 
 app = FastAPI(
     title="AgroVision AI API",
-    version="1.2.1",
+    version=API_VERSION,
     docs_url="/docs",
     redoc_url=None,
 )
@@ -52,12 +70,7 @@ app.add_middleware(
 
 _requests = defaultdict(deque)
 _rate_lock = threading.Lock()
-model_lock = threading.Lock()
-
-class_names = []
-interpreter = None
-input_details = None
-output_details = None
+loaded_models = {}
 
 
 def check_rate_limit(client_key):
@@ -78,16 +91,25 @@ def check_rate_limit(client_key):
         bucket.append(now)
 
 
-def load_model_files():
-    global class_names, interpreter, input_details, output_details
+def load_crop_model(crop_key, config):
+    zip_path = config["zip_path"]
+    model_filename = config["model_filename"]
+    class_filename = config["class_filename"]
+    display_name = config["display_name"]
 
-    if not MODEL_ZIP.is_file():
-        raise RuntimeError("Tomato model ZIP not found.")
+    if not zip_path.is_file():
+        raise RuntimeError(f"{display_name} model ZIP not found.")
 
-    MODEL_DIR.mkdir(parents=True, exist_ok=True)
+    crop_dir = MODEL_DIR / crop_key
+    crop_dir.mkdir(parents=True, exist_ok=True)
+    model_file = crop_dir / model_filename
+    class_file = crop_dir / class_filename
 
-    with zipfile.ZipFile(MODEL_ZIP, "r") as archive:
-        for filename in ["tomato_model.tflite", "class_names.json"]:
+    with zipfile.ZipFile(zip_path, "r") as archive:
+        for filename, target in [
+            (model_filename, model_file),
+            (class_filename, class_file),
+        ]:
             matches = [
                 n for n in archive.namelist()
                 if Path(n).name == filename
@@ -96,10 +118,9 @@ def load_model_files():
             if not matches:
                 raise RuntimeError(filename + " missing from ZIP.")
 
-            target = MODEL_FILE if filename.endswith(".tflite") else CLASS_FILE
             target.write_bytes(archive.read(matches[0]))
 
-    with CLASS_FILE.open("r", encoding="utf-8") as f:
+    with class_file.open("r", encoding="utf-8") as f:
         names = json.load(f)
 
     if isinstance(names, dict):
@@ -111,65 +132,156 @@ def load_model_files():
     if not isinstance(names, list) or not names:
         raise RuntimeError("Invalid class names.")
 
-    class_names = [str(x) for x in names]
+    crop_class_names = [str(x) for x in names]
 
-    interpreter = Interpreter(model_path=str(MODEL_FILE))
-    interpreter.allocate_tensors()
+    crop_interpreter = Interpreter(model_path=str(model_file))
+    crop_interpreter.allocate_tensors()
 
-    input_details = interpreter.get_input_details()
-    output_details = interpreter.get_output_details()
+    crop_input_details = crop_interpreter.get_input_details()
+    crop_output_details = crop_interpreter.get_output_details()
 
-    if not input_details or not output_details:
+    if not crop_input_details or not crop_output_details:
         raise RuntimeError("Invalid model tensors.")
 
-    if len(input_details[0]["shape"]) != 4:
+    if len(crop_input_details[0]["shape"]) != 4:
         raise RuntimeError("Unexpected model input shape.")
 
-    if len(output_details[0]["shape"]) != 2:
+    if len(crop_output_details[0]["shape"]) != 2:
         raise RuntimeError("Unexpected model output shape.")
 
-    if output_details[0]["shape"][-1] != len(class_names):
+    if crop_output_details[0]["shape"][-1] != len(crop_class_names):
         raise RuntimeError("Model classes mismatch.")
 
+    return {
+        "display_name": display_name,
+        "interpreter": crop_interpreter,
+        "input_details": crop_input_details,
+        "output_details": crop_output_details,
+        "class_names": crop_class_names,
+        "lock": threading.Lock(),
+    }
 
-try:
-    load_model_files()
-    print("AGROVISION MODEL LOADED SUCCESSFULLY")
 
-except Exception as exc:
-    print("MODEL LOAD ERROR:", type(exc).__name__, str(exc))
+def load_all_models():
+    loaded_models.clear()
+    for crop_key, config in MODEL_REGISTRY.items():
+        if config["status"] != "ready":
+            continue
+        try:
+            loaded_models[crop_key] = load_crop_model(crop_key, config)
+            print(f"AGROVISION MODEL LOADED SUCCESSFULLY: {crop_key}")
+        except Exception as exc:
+            print(
+                f"MODEL LOAD ERROR ({crop_key}):",
+                type(exc).__name__,
+                str(exc),
+            )
+
+
+load_all_models()
+
+
+def get_crop_status(crop_key, config):
+    if config["status"] != "ready":
+        return config["status"]
+    return "ready" if crop_key in loaded_models else "unavailable"
 
 
 @app.get("/")
 def root():
     return {
         "message": "AgroVision AI API is running",
-        "version": "1.2.1"
+        "version": API_VERSION
     }
 
 
 @app.get("/health")
 def health():
-    ready = interpreter is not None
+    configured_ready = [
+        k for k, cfg in MODEL_REGISTRY.items()
+        if cfg["status"] == "ready"
+    ]
+    available_crops = [k for k in configured_ready if k in loaded_models]
+    all_ready = len(available_crops) == len(configured_ready) and bool(configured_ready)
+    primary_model = (
+        "tomato_tflite"
+        if "tomato" in loaded_models
+        else (f"{available_crops[0]}_tflite" if available_crops else None)
+    )
 
     return {
-        "status": "ok" if ready else "degraded",
-        "model": "tomato_tflite" if ready else None,
-        "version": "1.2.1"
+        "status": "ok" if all_ready else "degraded",
+        "model": primary_model,
+        "version": API_VERSION,
+        "available_crops": available_crops,
+        "models": {
+            k: get_crop_status(k, cfg)
+            for k, cfg in MODEL_REGISTRY.items()
+        },
+    }
+
+
+@app.get("/models")
+def list_models():
+    items = []
+    for crop_key, cfg in MODEL_REGISTRY.items():
+        entry = loaded_models.get(crop_key)
+        item = {
+            "crop": crop_key,
+            "display_name": cfg["display_name"],
+            "status": get_crop_status(crop_key, cfg),
+        }
+        if entry is not None:
+            item["num_classes"] = len(entry["class_names"])
+        items.append(item)
+
+    return {
+        "version": API_VERSION,
+        "models": items,
     }
 
 
 @app.post("/predict")
-async def predict(request: Request, file: UploadFile = File(...)):
-
-    if interpreter is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Tomato model unavailable."
-        )
+async def predict(
+    request: Request,
+    file: UploadFile = File(...),
+    crop: str = Form("tomato"),
+):
 
     client_ip = request.client.host if request.client else "unknown"
     check_rate_limit(client_ip)
+
+    crop_key = (crop or "").strip().lower()
+    if not crop_key:
+        crop_key = "tomato"
+
+    config = MODEL_REGISTRY.get(crop_key)
+    if config is None:
+        supported = ", ".join(cfg["display_name"] for cfg in MODEL_REGISTRY.values())
+        raise HTTPException(
+            status_code=400,
+            detail=f"Unsupported crop. Supported crops: {supported}."
+        )
+
+    if config["status"] != "ready":
+        raise HTTPException(
+            status_code=503,
+            detail=f"{config['display_name']} AI model is coming soon and is not available yet."
+        )
+
+    model_entry = loaded_models.get(crop_key)
+    if model_entry is None:
+        raise HTTPException(
+            status_code=503,
+            detail=f"{config['display_name']} model unavailable."
+        )
+
+    interpreter = model_entry["interpreter"]
+    input_details = model_entry["input_details"]
+    output_details = model_entry["output_details"]
+    class_names = model_entry["class_names"]
+    model_lock = model_entry["lock"]
+    crop_display_name = model_entry["display_name"]
 
     content_length = request.headers.get("content-length")
 
@@ -243,12 +355,9 @@ async def predict(request: Request, file: UploadFile = File(...)):
         height = int(input_details[0]["shape"][1])
         width = int(input_details[0]["shape"][2])
 
-        image = ImageOps.pad(
-            image,
+        image = image.resize(
             (width, height),
-            method=Image.Resampling.BILINEAR,
-            color=(128, 128, 128),
-            centering=(0.5, 0.5),
+            resample=Image.Resampling.BILINEAR,
         )
 
         # IMPORTANT:
@@ -360,7 +469,7 @@ async def predict(request: Request, file: UploadFile = File(...)):
         if confidence < 50:
             note = (
                 "Low confidence. Image may be unclear or unsuitable. "
-                "Retake a clear, well-lit photo of one tomato leaf and confirm with an agricultural expert."
+                f"Retake a clear, well-lit photo of one {crop_display_name.lower()} leaf and confirm with an agricultural expert."
             )
         elif confidence - second_confidence < 15:
             note = (
@@ -371,7 +480,7 @@ async def predict(request: Request, file: UploadFile = File(...)):
             note = "AI prediction only. Confirm with an agricultural expert."
 
         return {
-            "crop": "Tomato",
+            "crop": crop_display_name,
             "prediction": class_names[best_index],
             "confidence": round(confidence, 2),
             "top3": top3,

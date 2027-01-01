@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 
 const API_URL = "https://agrovision-ai-m19w.onrender.com/predict";
+const AVAILABLE_CROPS = new Set(["Tomato", "Chilli"]);
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
 const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
@@ -21,16 +22,17 @@ const translations = {
     browse: "Choose image", analyze: "Analyze image", analyzing: "Analyzing...",
     cropStatus: "Crop monitoring", cropName: "Crop", condition: "Status",
     lastCheck: "Last check", good: "Looking good", monitor: "Monitor", viewAll: "View all",
-    noData: "No AI diagnosis yet", noDataText: "Upload a tomato leaf image to get an AI prediction.",
+    noData: "No AI diagnosis yet", noDataText: "Upload a tomato or chilli leaf image to get an AI prediction.",
     tips: "Field note", tipsText: "Photograph one leaf in natural light. Keep it in focus and avoid shadows.",
     search: "Search crops, scans...", language: "Language", uploadError: "Please select an image first.",
     fileError: "Image is too large. Choose a JPG, PNG, or WEBP photo under 5 MB.",
-    formatError: "Unsupported or unsuitable image. Please upload a clear JPG, PNG, or WEBP photo of a single tomato leaf.",
-    tomatoOnly: "The AI model currently supports Tomato only.",
-    modelNote: "Tomato AI model connected. Other crop models are coming soon.",
+    formatError: "Unsupported or unsuitable image. Please upload a clear JPG, PNG, or WEBP photo of a single leaf.",
+    comingSoon: cropName => `${cropName} AI model is coming soon. Currently available: Tomato and Chilli.`,
+    modelNote: "Tomato and Chilli AI models connected. Rice, Groundnut, and Cotton models are coming soon.",
+    availableStatus: "AI model available", comingSoonStatus: "Coming soon",
     prediction: "AI prediction", confidence: "Confidence", top: "Top 3 predictions",
     disclaimer: "AI prediction only. Confirm with an agricultural expert.",
-    low: "Low confidence (below 50%). Retake a clear, well-lit photo of one tomato leaf and verify with an agricultural expert.",
+    low: "Low confidence (below 50%). Retake a clear, well-lit photo of one leaf and verify with an agricultural expert.",
     closeMatch: "Top predictions are close. Retake a clear photo in natural light and verify with an agricultural expert.",
     failed: "Analysis failed. Check your connection and try again with a clear JPG, PNG, or WEBP photo.",
     noHistory: "No scan history yet",
@@ -49,13 +51,14 @@ const translations = {
     browse: "చిత్రాన్ని ఎంచుకోండి", analyze: "విశ్లేషించు", analyzing: "విశ్లేషిస్తోంది...",
     cropStatus: "పంట పర్యవేక్షణ", cropName: "పంట", condition: "స్థితి",
     lastCheck: "చివరి పరిశీలన", good: "బాగుంది", monitor: "గమనించండి", viewAll: "అన్నీ చూడండి",
-    noData: "ఇంకా AI నిర్ధారణ లేదు", noDataText: "AI అంచనా కోసం టమాటా ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి.",
+    noData: "ఇంకా AI నిర్ధారణ లేదు", noDataText: "AI అంచనా కోసం టమాటా లేదా మిరప ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి.",
     tips: "పొలం సూచన", tipsText: "సహజ కాంతిలో ఒక ఆకును స్పష్టంగా ఫోటో తీయండి.",
     search: "పంటలు వెతకండి...", language: "భాష", uploadError: "ముందుగా చిత్రాన్ని ఎంచుకోండి.",
     fileError: "చిత్రం చాలా పెద్దది. 5 MB కంటే తక్కువ JPG, PNG లేదా WEBP ఫోటోను ఎంచుకోండి.",
-    formatError: "మద్దతు లేని చిత్రం. దయచేసి ఒక టమాటా ఆకు యొక్క స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోను అప్‌లోడ్ చేయండి.",
-    tomatoOnly: "ప్రస్తుతం AI మోడల్ టమాటాకు మాత్రమే పనిచేస్తుంది.",
-    modelNote: "టమాటా AI మోడల్ అనుసంధానించబడింది. ఇతర పంటల మోడళ్లు త్వరలో వస్తాయి.",
+    formatError: "మద్దతు లేని చిత్రం. దయచేసి ఒక ఆకు యొక్క స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోను అప్‌లోడ్ చేయండి.",
+    comingSoon: cropName => `${cropName} AI మోడల్ త్వరలో వస్తుంది. ప్రస్తుతం అందుబాటులో ఉన్నవి: టమాటా మరియు మిరప.`,
+    modelNote: "టమాటా మరియు మిరప AI మోడళ్లు అనుసంధానించబడ్డాయి. వరి, వేరుశెనగ మరియు పత్తి మోడళ్లు త్వరలో వస్తాయి.",
+    availableStatus: "AI మోడల్ అందుబాటులో ఉంది", comingSoonStatus: "త్వరలో వస్తుంది",
     prediction: "AI అంచనా", confidence: "నమ్మక స్థాయి", top: "మొదటి 3 అంచనాలు",
     disclaimer: "AI అంచనా మాత్రమే. వ్యవసాయ నిపుణుడితో నిర్ధారించుకోండి.",
     low: "నమ్మక స్థాయి 50% కంటే తక్కువ. సహజ కాంతిలో స్పష్టమైన ఫోటో తీసి నిపుణుడితో నిర్ధారించుకోండి.",
@@ -87,7 +90,13 @@ const DISEASE_LABELS = {
   Tomato__Target_Spot: "Target Spot",
   Tomato__Tomato_YellowLeaf__Curl_Virus: "Tomato Yellow Leaf Curl Virus",
   Tomato__Tomato_mosaic_virus: "Tomato Mosaic Virus",
-  Tomato_healthy: "Healthy"
+  Tomato_healthy: "Healthy",
+  "Bacterial Spot": "Bacterial Spot",
+  "Cercospora Leaf Spot": "Cercospora Leaf Spot",
+  "Curl Virus": "Curl Virus",
+  "Healthy Leaf": "Healthy Leaf",
+  "Nutrition Deficiency": "Nutrition Deficiency",
+  "White spot": "White Spot"
 };
 
 const pretty = value => {
@@ -166,13 +175,18 @@ function App() {
 
   async function analyze() {
     if (!file) return setNotice(t.uploadError);
-    if (crop !== "Tomato") return setNotice(t.tomatoOnly);
+    if (!AVAILABLE_CROPS.has(crop)) {
+      const selectedCrop = cropData.find(c => c.name === crop);
+      const displayCrop = lang === "te" ? (selectedCrop?.te || crop) : crop;
+      return setNotice(t.comingSoon(displayCrop));
+    }
     setLoading(true);
     setNotice("");
     setResult(null);
     try {
       const body = new FormData();
       body.append("file", file);
+      body.append("crop", crop.toLowerCase());
       const response = await fetch(API_URL, { method: "POST", body });
       if (!response.ok) {
         let message = t.failed;
@@ -202,7 +216,7 @@ function App() {
       <div className="diagnosis-result">
         <div className="leaf-illustration"><CheckCircle2 size={30} /></div>
         <div>
-          <div className="section-kicker">{t.prediction}</div>
+          <div className="section-kicker">{t.prediction}{result.crop ? ` · ${result.crop}` : ""}</div>
           <h2>{pretty(result.prediction)}</h2>
           <p>{t.confidence}: <strong>{topConfidence.toFixed(2)}%</strong></p>
         </div>
@@ -306,9 +320,9 @@ function App() {
             </section>
           )}
 
-          {active === "crops" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">AGROVISION AI</div><h2>{t.supported}</h2><p>{t.supportedSub}</p></div></div><div className="crop-table-wrap"><table><thead><tr><th>{t.cropName}</th><th>{t.category}</th><th>{t.condition}</th></tr></thead><tbody>{cropData.map(c => <tr key={c.name}><td><div className="crop-cell"><span className="crop-emoji">{c.icon}</span><strong>{lang === "te" ? c.te : c.name}</strong></div></td><td>{c.type}</td><td>{c.name === "Tomato" ? "AI model available" : "Coming soon"}</td></tr>)}</tbody></table></div></section>}
+          {active === "crops" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">AGROVISION AI</div><h2>{t.supported}</h2><p>{t.supportedSub}</p></div></div><div className="crop-table-wrap"><table><thead><tr><th>{t.cropName}</th><th>{t.category}</th><th>{t.condition}</th></tr></thead><tbody>{cropData.map(c => <tr key={c.name}><td><div className="crop-cell"><span className="crop-emoji">{c.icon}</span><strong>{lang === "te" ? c.te : c.name}</strong></div></td><td>{c.type}</td><td>{AVAILABLE_CROPS.has(c.name) ? t.availableStatus : t.comingSoonStatus}</td></tr>)}</tbody></table></div></section>}
 
-          {active === "history" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">AI RECORDS</div><h2>{t.history}</h2></div></div>{history.length === 0 ? <div className="empty-result"><div className="leaf-illustration"><History size={30} /></div><strong>{t.noHistory}</strong><p>{t.scanFirst}</p></div> : <div className="crop-table-wrap"><table><thead><tr><th>Image</th><th>Prediction</th><th>Confidence</th><th>Date</th></tr></thead><tbody>{history.map((item, i) => <tr key={i}><td>{item.fileName}</td><td>{pretty(item.prediction)}</td><td>{Number(item.confidence || 0).toFixed(2)}%</td><td>{item.date}</td></tr>)}</tbody></table></div>}</section>}
+          {active === "history" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">AI RECORDS</div><h2>{t.history}</h2></div></div>{history.length === 0 ? <div className="empty-result"><div className="leaf-illustration"><History size={30} /></div><strong>{t.noHistory}</strong><p>{t.scanFirst}</p></div> : <div className="crop-table-wrap"><table><thead><tr><th>{t.cropName}</th><th>Image</th><th>Prediction</th><th>Confidence</th><th>Date</th></tr></thead><tbody>{history.map((item, i) => <tr key={i}><td>{item.crop || "—"}</td><td>{item.fileName}</td><td>{pretty(item.prediction)}</td><td>{Number(item.confidence || 0).toFixed(2)}%</td><td>{item.date}</td></tr>)}</tbody></table></div>}</section>}
 
           {active === "settings" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">PREFERENCES</div><h2>{t.settings}</h2><p>{t.settingsText}</p></div></div><div className="crop-select-row"><label>{t.language}</label><button className="language-btn" onClick={() => setLang(lang === "en" ? "te" : "en")}>{lang === "en" ? "English" : "తెలుగు"}</button></div><div className="model-warning"><ShieldCheck size={16} /><span>{t.modelNote}</span></div></section>}
         </div>
