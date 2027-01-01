@@ -15,7 +15,7 @@ export const ALLOWED_MIME_TYPES = new Set([
 ]);
 export const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 
-export const AVAILABLE_CROPS = new Set(["Tomato", "Chilli"]);
+export const AVAILABLE_CROPS = new Set(["Tomato", "Chilli", "Rice"]);
 
 export const MEDIA = { heroImg };
 
@@ -43,6 +43,14 @@ export const DISEASE_LABELS = {
   "Healthy Leaf": "Healthy Leaf",
   "Nutrition Deficiency": "Nutrition Deficiency",
   "White spot": "White Spot",
+  "Bacterial Leaf Blight": "Bacterial Leaf Blight",
+  "Brown Spot": "Brown Spot",
+  "Healthy Rice Leaf": "Healthy Rice Leaf",
+  "Leaf Blast": "Leaf Blast",
+  "Leaf scald": "Leaf Scald",
+  "Narrow Brown Leaf Spot": "Narrow Brown Leaf Spot",
+  "Rice Hispa": "Rice Hispa",
+  "Sheath Blight": "Sheath Blight",
 };
 
 export function pretty(value) {
@@ -124,9 +132,26 @@ export const CROPS = [
     name: "Rice",
     te: "వరి",
     category: { en: "Cereal", te: "ధాన్యం" },
-    available: false,
+    available: true,
     image: riceImg,
-    classes: [],
+    modelSummary: {
+      en: "MobileNetV3-Large INT8 TFLite · 8 classes",
+      te: "MobileNetV3-Large INT8 TFLite · 8 తరగతులు",
+    },
+    dataset: {
+      en: "Mendeley RiceyLeafDisease (t46kkgh2yw / 10.17632/t46kkgh2yw.1)",
+      te: "Mendeley RiceyLeafDisease డేటాసెట్ (t46kkgh2yw)",
+    },
+    classes: [
+      "Bacterial Leaf Blight",
+      "Brown Spot",
+      "Healthy Rice Leaf",
+      "Leaf Blast",
+      "Leaf scald",
+      "Narrow Brown Leaf Spot",
+      "Rice Hispa",
+      "Sheath Blight",
+    ],
   },
   {
     id: "groundnut",
@@ -164,11 +189,11 @@ export const translations = {
       eyebrow: "Agricultural AI Platform",
       title: "AI-Powered Crop Disease Detection",
       subtitle:
-        "Screen tomato and chilli leaves in seconds from a clear mobile photo. Review top-3 model probabilities and honest confidence warnings in English or Telugu.",
-      liveNote: "Tomato & Chilli models live · Rice, Groundnut & Cotton coming soon",
+        "Screen tomato, chilli, and rice leaves in seconds from a clear mobile photo. Review top-3 model probabilities and honest confidence warnings in English or Telugu.",
+      liveNote: "Tomato, Chilli & Rice models live · Groundnut & Cotton coming soon",
       heroAlt: "Fresh sunlit tomato and chilli leaves with morning dew in a farm field",
       panelTag: "Live Models",
-      panelText: "Tomato (10 classes) · Chilli (6 classes)",
+      panelText: "Tomato (10) · Chilli (6) · Rice (8)",
     },
     status: {
       available: "Available",
@@ -181,7 +206,7 @@ export const translations = {
       eyebrow: "Supported Crops",
       title: "Built for practical leaf screening",
       subtitle:
-        "Two validated TensorFlow Lite models are active today. Three additional crops are clearly marked Coming Soon until trained and verified.",
+        "Three validated TensorFlow Lite models are active today. Two additional crops are clearly marked Coming Soon until trained and verified.",
       viewAll: "View crop details",
     },
     howSection: {
@@ -193,7 +218,7 @@ export const translations = {
         {
           num: "01",
           title: "Select your crop",
-          text: "Choose Tomato or Chilli to route your image to its dedicated TensorFlow Lite model.",
+          text: "Choose Tomato, Chilli, or Rice to route your image to its dedicated TensorFlow Lite model.",
         },
         {
           num: "02",
@@ -215,7 +240,7 @@ export const translations = {
       items: [
         {
           title: "Dedicated crop models",
-          text: "Separate MobileNetV2 TFLite models handle Tomato and Chilli so predictions never cross between crops.",
+          text: "Separate TensorFlow Lite models handle Tomato, Chilli, and Rice so predictions never cross between crops.",
         },
         {
           title: "Top-3 ranked results",
@@ -253,7 +278,7 @@ export const translations = {
       analyzingBtn: "Analyzing...",
       analyzingText: "Running model inference and verifying image format...",
       modelBanner:
-        "Connected to live Render API. Tomato (10 classes) and Chilli (6 classes) are active; Rice, Groundnut, and Cotton remain Coming Soon.",
+        "Connected to live Render API. Tomato (10 classes), Chilli (6 classes), and Rice (8 classes) are active; Groundnut and Cotton remain Coming Soon.",
       resultEyebrow: "Screening Result",
       resultEmptyTitle: "Ready for your leaf photo",
       resultEmptyText:
@@ -279,7 +304,7 @@ export const translations = {
         badFormat:
           "Unsupported or unsuitable image. Please upload a clear JPG, PNG, or WEBP photo of a single leaf.",
         comingSoon: (cropName) =>
-          `${cropName} AI model is coming soon. Currently available: Tomato and Chilli.`,
+          `${cropName} AI model is coming soon. Currently available: Tomato, Chilli, and Rice.`,
         failed:
           "Analysis failed. Check your connection and try again with a clear JPG, PNG, or WEBP photo.",
       },
@@ -319,11 +344,11 @@ export const translations = {
         },
         {
           title: "2. Standard resizing",
-          text: "Images are converted to RGB and bilinear-resized to 224×224 while preserving raw 0–255 pixel values expected by both models.",
+          text: "Images are converted to RGB and bilinear-resized to 224×224 while preserving raw 0–255 pixel values expected by all three models.",
         },
         {
           title: "3. Crop-specific TFLite inference",
-          text: "Each crop runs its own isolated MobileNetV2 TensorFlow Lite model so Tomato and Chilli predictions never mix.",
+          text: "Each crop runs its own isolated TensorFlow Lite model so Tomato, Chilli, and Rice predictions never mix.",
         },
         {
           title: "4. Confidence & top-3 output",
@@ -339,7 +364,8 @@ export const translations = {
         "Real-world lighting, shadows, motion blur, or multi-leaf background clutter can reduce accuracy.",
         "Known Tomato model limitation: Early Blight can sometimes be confused with Septoria Leaf Spot.",
         "Known Chilli model limitation: busy multi-leaf canopy shots and powdery white patches on yellowing leaves can be misclassified.",
-        "Rice, Groundnut, and Cotton are marked Coming Soon and will never fall back to another crop's model.",
+        "Known Rice model limitation: achieved 88.14% accuracy (208/236) on the untouched test set; Bacterial Leaf Blight has lower recall (65.4%) and can occasionally be confused with Narrow Brown Leaf Spot, Leaf Blast, or Leaf Scald. Narrow Brown Leaf Spot is the smallest class (117 original images).",
+        "Groundnut and Cotton are marked Coming Soon and will never fall back to another crop's model.",
       ],
       contactTitle: "Project links & resources",
       contactText:
@@ -375,11 +401,11 @@ export const translations = {
       eyebrow: "వ్యవసాయ AI ప్లాట్‌ఫామ్",
       title: "AI-ఆధారిత పంట వ్యాధి గుర్తింపు",
       subtitle:
-        "స్పష్టమైన మొబైల్ ఫోటోతో టమాటా మరియు మిరప ఆకులను క్షణాల్లో పరీక్షించండి. మొదటి 3 అంచనాలు మరియు నమ్మక స్థాయి హెచ్చరికలను తెలుగు లేదా ఇంగ్లీష్‌లో చూడండి.",
-      liveNote: "టమాటా & మిరప మోడళ్లు అందుబాటులో ఉన్నాయి · వరి, వేరుశెనగ & పత్తి త్వరలో వస్తాయి",
+        "స్పష్టమైన మొబైల్ ఫోటోతో టమాటా, మిరప మరియు వరి ఆకులను క్షణాల్లో పరీక్షించండి. మొదటి 3 అంచనాలు మరియు నమ్మక స్థాయి హెచ్చరికలను తెలుగు లేదా ఇంగ్లీష్‌లో చూడండి.",
+      liveNote: "టమాటా, మిరప & వరి మోడళ్లు అందుబాటులో ఉన్నాయి · వేరుశెనగ & పత్తి త్వరలో వస్తాయి",
       heroAlt: "సూర్యకాంతిలో తాజా టమాటా మరియు మిరప ఆకులు",
       panelTag: "లైవ్ మోడళ్లు",
-      panelText: "టమాటా (10 తరగతులు) · మిరప (6 తరగతులు)",
+      panelText: "టమాటా (10) · మిరప (6) · వరి (8)",
     },
     status: {
       available: "అందుబాటులో ఉంది",
@@ -392,7 +418,7 @@ export const translations = {
       eyebrow: "మద్దతు ఉన్న పంటలు",
       title: "సులభమైన ఆకు వ్యాధి పరీక్ష కోసం",
       subtitle:
-        "ప్రస్తుతం రెండు ధృవీకరించబడిన TensorFlow Lite మోడళ్లు పనిచేస్తున్నాయి. మిగిలిన మూడు పంటలు త్వరలో వస్తాయి.",
+        "ప్రస్తుతం మూడు ధృవీకరించబడిన TensorFlow Lite మోడళ్లు పనిచేస్తున్నాయి. మిగిలిన రెండు పంటలు త్వరలో వస్తాయి.",
       viewAll: "పంటల పూర్తి వివరాలు",
     },
     howSection: {
@@ -403,7 +429,7 @@ export const translations = {
         {
           num: "01",
           title: "పంటను ఎంచుకోండి",
-          text: "టమాటా లేదా మిరపను ఎంచుకుని దాని ప్రత్యేక TensorFlow Lite మోడల్‌ను ఉపయోగించండి.",
+          text: "టమాటా, మిరప లేదా వరిని ఎంచుకుని దాని ప్రత్యేక TensorFlow Lite మోడల్‌ను ఉపయోగించండి.",
         },
         {
           num: "02",
@@ -424,7 +450,7 @@ export const translations = {
       items: [
         {
           title: "ప్రత్యేక పంట మోడళ్లు",
-          text: "టమాటా మరియు మిరప కోసం వేర్వేరు MobileNetV2 TFLite మోడళ్లు ఉన్నాయి.",
+          text: "టమాటా, మిరప మరియు వరి కోసం వేర్వేరు TensorFlow Lite మోడళ్లు ఉన్నాయి.",
         },
         {
           title: "మొదటి 3 అంచనాలు",
@@ -461,7 +487,7 @@ export const translations = {
       analyzingBtn: "విశ్లేషిస్తోంది...",
       analyzingText: "చిత్రాన్ని ధృవీకరించి AI మోడల్‌తో విశ్లేషిస్తోంది...",
       modelBanner:
-        "లైవ్ Render APIకి అనుసంధానించబడింది. టమాటా (10 తరగతులు) మరియు మిరప (6 తరగతులు) అందుబాటులో ఉన్నాయి; వరి, వేరుశెనగ మరియు పత్తి త్వరలో వస్తాయి.",
+        "లైవ్ Render APIకి అనుసంధానించబడింది. టమాటా (10 తరగతులు), మిరప (6 తరగతులు) మరియు వరి (8 తరగతులు) అందుబాటులో ఉన్నాయి; వేరుశెనగ మరియు పత్తి త్వరలో వస్తాయి.",
       resultEyebrow: "పరీక్ష ఫలితం",
       resultEmptyTitle: "మీ ఆకు ఫోటో కోసం సిద్ధంగా ఉంది",
       resultEmptyText:
@@ -487,7 +513,7 @@ export const translations = {
         badFormat:
           "మద్దతు లేని చిత్రం. దయచేసి ఒక ఆకు యొక్క స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోను అప్‌లోడ్ చేయండి.",
         comingSoon: (cropName) =>
-          `${cropName} AI మోడల్ త్వరలో వస్తుంది. ప్రస్తుతం అందుబాటులో ఉన్నవి: టమాటా మరియు మిరప.`,
+          `${cropName} AI మోడల్ త్వరలో వస్తుంది. ప్రస్తుతం అందుబాటులో ఉన్నవి: టమాటా, మిరప మరియు వరి.`,
         failed:
           "విశ్లేషణ విఫలమైంది. ఇంటర్నెట్ కనెక్షన్‌ను తనిఖీ చేసి స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోతో మళ్లీ ప్రయత్నించండి.",
       },
@@ -531,7 +557,7 @@ export const translations = {
         },
         {
           title: "3. పంట-ప్రత్యేక TFLite అంచనా",
-          text: "టమాటా మరియు మిరపకు వేర్వేరు MobileNetV2 TensorFlow Lite మోడళ్లు పనిచేస్తాయి.",
+          text: "టమాటా, మిరప మరియు వరికి వేర్వేరు TensorFlow Lite మోడళ్లు పనిచేస్తాయి.",
         },
         {
           title: "4. నమ్మక స్థాయి & మొదటి 3 ఫలితాలు",
@@ -546,7 +572,8 @@ export const translations = {
         "వెలుతురు తక్కువగా ఉన్నా, నీడలు ఉన్నా, ఫోటో మసకగా ఉన్నా లేదా ఎక్కువ ఆకులు ఉన్నా ఖచ్చితత్వం తగ్గవచ్చు.",
         "తెలిసిన టమాటా మోడల్ పరిమితి: Early Blight కొన్నిసార్లు Septoria Leaf Spotగా కనిపించవచ్చు.",
         "తెలిసిన మిరప మోడల్ పరిమితి: ఎక్కువ ఆకుల గుంపులు లేదా పసుపు ఆకులపై తెల్ల మచ్చలు తప్పుగా అంచనా వేయబడవచ్చు.",
-        "వరి, వేరుశెనగ మరియు పత్తి ఇంకా 'త్వరలో వస్తుంది' స్థితిలోనే ఉన్నాయి.",
+        "తెలిసిన వరి మోడల్ పరిమితి: పరీక్ష సెట్‌లో 88.14% (208/236) ఖచ్చితత్వం వచ్చింది; Bacterial Leaf Blight (65.4% recall) కొన్నిసార్లు Narrow Brown Leaf Spot, Leaf Blast లేదా Leaf Scaldగా కనిపించవచ్చు.",
+        "వేరుశెనగ మరియు పత్తి ఇంకా 'త్వరలో వస్తుంది' స్థితిలోనే ఉన్నాయి.",
       ],
       contactTitle: "ప్రాజెక్ట్ లింకులు & వనరులు",
       contactText: "ధృవీకరించబడిన లైవ్ వెబ్‌సైట్, GitHub కోడ్ మరియు API డాక్యుమెంటేషన్‌ను క్రింద చూడండి.",

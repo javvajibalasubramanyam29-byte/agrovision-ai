@@ -19,7 +19,7 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent
 MODEL_DIR = Path("/tmp/agrovision_model")
-API_VERSION = "1.3.0"
+API_VERSION = "1.4.0"
 
 MODEL_REGISTRY = {
     "tomato": {
@@ -36,7 +36,13 @@ MODEL_REGISTRY = {
         "class_filename": "class_names.json",
         "status": "ready",
     },
-    "rice": {"display_name": "Rice", "status": "coming_soon"},
+    "rice": {
+        "display_name": "Rice",
+        "zip_path": BASE_DIR / "models" / "agrovision_rice_tflite.zip",
+        "model_filename": "rice_model.tflite",
+        "class_filename": "class_names.json",
+        "status": "ready",
+    },
     "groundnut": {"display_name": "Groundnut", "status": "coming_soon"},
     "cotton": {"display_name": "Cotton", "status": "coming_soon"},
 }
