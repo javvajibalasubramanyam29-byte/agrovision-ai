@@ -6,6 +6,9 @@ import {
 } from "lucide-react";
 
 const API_URL = "https://agrovision-ai-m19w.onrender.com/predict";
+const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+const ALLOWED_MIME_TYPES = new Set(["image/jpeg", "image/jpg", "image/png", "image/webp"]);
+const ALLOWED_EXTENSIONS = /\.(jpe?g|png|webp)$/i;
 
 const translations = {
   en: {
@@ -14,19 +17,23 @@ const translations = {
     welcome: "Good morning, farmer", subtitle: "Your crop health overview at a glance.",
     healthy: "Crop health status", monitored: "Crops monitored", scans: "Scans this month",
     alerts: "Attention needed", quick: "Quick disease check", uploadTitle: "Upload a leaf image",
-    uploadText: "Choose a clear photo of one leaf. JPG, PNG or WEBP, up to 10 MB.",
+    uploadText: "Choose a clear photo of one leaf. JPG, PNG or WEBP, up to 5 MB.",
     browse: "Choose image", analyze: "Analyze image", analyzing: "Analyzing...",
     cropStatus: "Crop monitoring", cropName: "Crop", condition: "Status",
     lastCheck: "Last check", good: "Looking good", monitor: "Monitor", viewAll: "View all",
     noData: "No AI diagnosis yet", noDataText: "Upload a tomato leaf image to get an AI prediction.",
     tips: "Field note", tipsText: "Photograph one leaf in natural light. Keep it in focus and avoid shadows.",
     search: "Search crops, scans...", language: "Language", uploadError: "Please select an image first.",
-    fileError: "Choose an image under 10 MB.", tomatoOnly: "The AI model currently supports Tomato only.",
+    fileError: "Image is too large. Choose a JPG, PNG, or WEBP photo under 5 MB.",
+    formatError: "Unsupported or unsuitable image. Please upload a clear JPG, PNG, or WEBP photo of a single tomato leaf.",
+    tomatoOnly: "The AI model currently supports Tomato only.",
     modelNote: "Tomato AI model connected. Other crop models are coming soon.",
     prediction: "AI prediction", confidence: "Confidence", top: "Top 3 predictions",
     disclaimer: "AI prediction only. Confirm with an agricultural expert.",
-    low: "Confidence is below 50%. Take another clear photo and verify the result.",
-    failed: "Analysis failed. Please try again.", noHistory: "No scan history yet",
+    low: "Low confidence (below 50%). Retake a clear, well-lit photo of one tomato leaf and verify with an agricultural expert.",
+    closeMatch: "Top predictions are close. Retake a clear photo in natural light and verify with an agricultural expert.",
+    failed: "Analysis failed. Check your connection and try again with a clear JPG, PNG, or WEBP photo.",
+    noHistory: "No scan history yet",
     scanFirst: "Your completed scans will appear here.", supported: "Supported crops",
     supportedSub: "Initial crop coverage for the first release", category: "Category",
     settingsText: "AgroVision AI preferences", remove: "Remove image", pending: "Pending",
@@ -38,19 +45,23 @@ const translations = {
     welcome: "శుభోదయం రైతు", subtitle: "మీ పంట ఆరోగ్య వివరాలు ఒకే చోట.",
     healthy: "పంట ఆరోగ్య స్థితి", monitored: "పర్యవేక్షణలో ఉన్న పంటలు", scans: "ఈ నెల స్కాన్లు",
     alerts: "శ్రద్ధ అవసరం", quick: "త్వరిత వ్యాధి పరీక్ష", uploadTitle: "ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి",
-    uploadText: "ఒక ఆకును స్పష్టంగా ఫోటో తీయండి. JPG, PNG లేదా WEBP, గరిష్ఠం 10 MB.",
+    uploadText: "ఒక ఆకును స్పష్టంగా ఫోటో తీయండి. JPG, PNG లేదా WEBP, గరిష్ఠం 5 MB.",
     browse: "చిత్రాన్ని ఎంచుకోండి", analyze: "విశ్లేషించు", analyzing: "విశ్లేషిస్తోంది...",
     cropStatus: "పంట పర్యవేక్షణ", cropName: "పంట", condition: "స్థితి",
     lastCheck: "చివరి పరిశీలన", good: "బాగుంది", monitor: "గమనించండి", viewAll: "అన్నీ చూడండి",
     noData: "ఇంకా AI నిర్ధారణ లేదు", noDataText: "AI అంచనా కోసం టమాటా ఆకు చిత్రాన్ని అప్‌లోడ్ చేయండి.",
     tips: "పొలం సూచన", tipsText: "సహజ కాంతిలో ఒక ఆకును స్పష్టంగా ఫోటో తీయండి.",
     search: "పంటలు వెతకండి...", language: "భాష", uploadError: "ముందుగా చిత్రాన్ని ఎంచుకోండి.",
-    fileError: "10 MB కంటే తక్కువ చిత్రాన్ని ఎంచుకోండి.", tomatoOnly: "ప్రస్తుతం AI మోడల్ టమాటాకు మాత్రమే పనిచేస్తుంది.",
+    fileError: "చిత్రం చాలా పెద్దది. 5 MB కంటే తక్కువ JPG, PNG లేదా WEBP ఫోటోను ఎంచుకోండి.",
+    formatError: "మద్దతు లేని చిత్రం. దయచేసి ఒక టమాటా ఆకు యొక్క స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోను అప్‌లోడ్ చేయండి.",
+    tomatoOnly: "ప్రస్తుతం AI మోడల్ టమాటాకు మాత్రమే పనిచేస్తుంది.",
     modelNote: "టమాటా AI మోడల్ అనుసంధానించబడింది. ఇతర పంటల మోడళ్లు త్వరలో వస్తాయి.",
     prediction: "AI అంచనా", confidence: "నమ్మక స్థాయి", top: "మొదటి 3 అంచనాలు",
     disclaimer: "AI అంచనా మాత్రమే. వ్యవసాయ నిపుణుడితో నిర్ధారించుకోండి.",
-    low: "నమ్మక స్థాయి 50% కంటే తక్కువ. మరో స్పష్టమైన ఫోటో తీసుకోండి.",
-    failed: "విశ్లేషణ విఫలమైంది. మళ్లీ ప్రయత్నించండి.", noHistory: "ఇంకా స్కాన్ చరిత్ర లేదు",
+    low: "నమ్మక స్థాయి 50% కంటే తక్కువ. సహజ కాంతిలో స్పష్టమైన ఫోటో తీసి నిపుణుడితో నిర్ధారించుకోండి.",
+    closeMatch: "మొదటి అంచనాలు దగ్గరగా ఉన్నాయి. మరో స్పష్టమైన ఫోటో తీసి నిపుణుడితో నిర్ధారించుకోండి.",
+    failed: "విశ్లేషణ విఫలమైంది. దయచేసి స్పష్టమైన JPG, PNG లేదా WEBP ఫోటోతో మళ్లీ ప్రయత్నించండి.",
+    noHistory: "ఇంకా స్కాన్ చరిత్ర లేదు",
     scanFirst: "మీ స్కాన్ వివరాలు ఇక్కడ కనిపిస్తాయి.", supported: "మద్దతు ఉన్న పంటలు",
     supportedSub: "మొదటి విడుదలలో చేర్చిన పంటలు", category: "వర్గం",
     settingsText: "AgroVision AI ప్రాధాన్యతలు", remove: "తొలగించు", pending: "పెండింగ్",
@@ -66,7 +77,39 @@ const cropData = [
   { name: "Cotton", te: "పత్తి", type: "Cash crop", icon: "☁️", status: "monitor", scans: 7 }
 ];
 
-const pretty = value => String(value || "Unknown").replace(/^Tomato_+/, "").replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+const DISEASE_LABELS = {
+  Tomato_Bacterial_spot: "Bacterial Spot",
+  Tomato_Early_blight: "Early Blight",
+  Tomato_Late_blight: "Late Blight",
+  Tomato_Leaf_Mold: "Leaf Mold",
+  Tomato_Septoria_leaf_spot: "Septoria Leaf Spot",
+  Tomato_Spider_mites_Two_spotted_spider_mite: "Two-Spotted Spider Mite",
+  Tomato__Target_Spot: "Target Spot",
+  Tomato__Tomato_YellowLeaf__Curl_Virus: "Tomato Yellow Leaf Curl Virus",
+  Tomato__Tomato_mosaic_virus: "Tomato Mosaic Virus",
+  Tomato_healthy: "Healthy"
+};
+
+const pretty = value => {
+  const key = String(value || "").trim();
+  if (!key) return "Unknown";
+  if (DISEASE_LABELS[key]) return DISEASE_LABELS[key];
+  return key
+    .replace(/^Tomato_+/, "")
+    .replace(/([a-z])([A-Z])/g, "$1 $2")
+    .replace(/_+/g, " ")
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+};
+
+const isSupportedImageFile = next => {
+  const mime = String(next?.type || "").toLowerCase();
+  if (ALLOWED_MIME_TYPES.has(mime)) return true;
+  if (!mime || mime === "application/octet-stream") {
+    return ALLOWED_EXTENSIONS.test(String(next?.name || ""));
+  }
+  return false;
+};
 
 function App() {
   const [lang, setLang] = useState("en");
@@ -89,25 +132,36 @@ function App() {
     ["settings", t.settings, Settings]
   ];
 
-  function chooseFile(next) {
-    if (!next) return;
-    if (!next.type.startsWith("image/") || next.size > 10 * 1024 * 1024) {
-      setNotice(t.fileError);
-      return;
-    }
-    if (preview) URL.revokeObjectURL(preview);
-    setFile(next);
-    setPreview(URL.createObjectURL(next));
-    setResult(null);
-    setNotice("");
-  }
-
   function clearFile() {
     if (preview) URL.revokeObjectURL(preview);
     setFile(null);
     setPreview("");
     setResult(null);
     setNotice("");
+  }
+
+  function chooseFile(next) {
+    if (!next) return;
+    if (preview) URL.revokeObjectURL(preview);
+    setResult(null);
+    setNotice("");
+
+    if (!isSupportedImageFile(next)) {
+      setFile(null);
+      setPreview("");
+      setNotice(t.formatError);
+      return;
+    }
+
+    if (next.size > MAX_UPLOAD_BYTES) {
+      setFile(null);
+      setPreview("");
+      setNotice(t.fileError);
+      return;
+    }
+
+    setFile(next);
+    setPreview(URL.createObjectURL(next));
   }
 
   async function analyze() {
@@ -139,6 +193,27 @@ function App() {
   }
 
   const pageTitle = nav.find(item => item[0] === active)?.[1] || t.dashboard;
+  const topConfidence = Number(result?.confidence || 0);
+  const secondConfidence = Number(result?.top3?.[1]?.confidence || 0);
+  const isLowConfidence = Boolean(result) && topConfidence < 50;
+  const isCloseMatch = Boolean(result) && !isLowConfidence && result?.top3?.length > 1 && topConfidence - secondConfidence < 15;
+  const renderPredictionDetails = () => (
+    <>
+      <div className="diagnosis-result">
+        <div className="leaf-illustration"><CheckCircle2 size={30} /></div>
+        <div>
+          <div className="section-kicker">{t.prediction}</div>
+          <h2>{pretty(result.prediction)}</h2>
+          <p>{t.confidence}: <strong>{topConfidence.toFixed(2)}%</strong></p>
+        </div>
+      </div>
+      <div className="confidence-track"><div className="confidence-fill" style={{ width: `${Math.min(100, Math.max(0, topConfidence))}%` }} /></div>
+      {isLowConfidence && <div className="notice"><AlertCircle size={16} />{t.low}</div>}
+      {isCloseMatch && <div className="notice"><AlertCircle size={16} />{t.closeMatch}</div>}
+      <h3>{t.top}</h3>
+      {(result.top3 || []).map((item, i) => <div className="prediction-row" key={i}><span>{pretty(item.disease)}</span><strong>{Number(item.confidence || 0).toFixed(2)}%</strong></div>)}
+    </>
+  );
 
   return (
     <div className="app-shell">
@@ -189,7 +264,7 @@ function App() {
                   <div className="crop-select-row"><label htmlFor="crop-select">Select crop</label><div className="select-wrap"><Sprout size={16} /><select id="crop-select" value={crop} onChange={e => { setCrop(e.target.value); setResult(null); setNotice(""); }}>{cropData.map(c => <option key={c.name} value={c.name}>{lang === "te" ? c.te : c.name}</option>)}</select></div></div>
                   <div className={`upload-zone ${preview ? "has-preview" : ""}`} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); chooseFile(e.dataTransfer.files?.[0]); }}>
                     {preview ? <div className="preview-wrap"><img src={preview} alt="Selected crop leaf" /><div className="preview-meta"><span className="file-icon"><Camera size={17} /></span><div><strong>{file?.name}</strong><small>{(file.size / 1024).toFixed(0)} KB</small></div><button onClick={clearFile} aria-label={t.remove}><X size={17} /></button></div></div> :
-                      <><div className="upload-icon"><UploadCloud size={25} /></div><strong>{t.uploadTitle}</strong><p>{t.uploadText}</p><label className="browse-btn"><Camera size={16} />{t.browse}<input type="file" accept="image/*" onChange={e => chooseFile(e.target.files?.[0])} /></label></>}
+                      <><div className="upload-icon"><UploadCloud size={25} /></div><strong>{t.uploadTitle}</strong><p>{t.uploadText}</p><label className="browse-btn"><Camera size={16} />{t.browse}<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={e => { chooseFile(e.target.files?.[0]); e.target.value = ""; }} /></label></>}
                   </div>
                   {notice && <div className="notice"><AlertCircle size={16} />{notice}</div>}
                   <button className="primary-btn analyze-btn" onClick={analyze} disabled={loading}><ScanLine size={17} />{loading ? t.analyzing : t.analyze}<ArrowUpRight size={16} /></button>
@@ -198,8 +273,8 @@ function App() {
                 <div className="right-stack">
                   <div className="panel result-panel">
                     <div className="panel-heading compact"><div><div className="section-kicker">LATEST SCAN</div><h2>{result ? t.complete : t.noData}</h2></div><span className="pending-tag">{result ? "Done" : t.pending}</span></div>
-                    {result ? <><div className="diagnosis-result"><div className="leaf-illustration"><CheckCircle2 size={30} /></div><div><div className="section-kicker">{t.prediction}</div><h2>{pretty(result.prediction)}</h2><p>{t.confidence}: <strong>{Number(result.confidence || 0).toFixed(2)}%</strong></p></div></div><div className="confidence-track"><div className="confidence-fill" style={{ width: `${Math.min(100, Math.max(0, Number(result.confidence || 0)))}%` }} /></div>{Number(result.confidence || 0) < 50 && <div className="notice">{t.low}</div>}<h3>{t.top}</h3>{(result.top3 || []).map((item, i) => <div className="prediction-row" key={i}><span>{pretty(item.disease)}</span><strong>{Number(item.confidence || 0).toFixed(2)}%</strong></div>)}</> : <div className="empty-result"><div className="leaf-illustration"><Leaf size={32} /></div><strong>{t.noData}</strong><p>{t.noDataText}</p></div>}
-                    <div className="result-footer"><span><ShieldCheck size={15} />{t.disclaimer}</span></div>
+                    {result ? renderPredictionDetails() : <div className="empty-result"><div className="leaf-illustration"><Leaf size={32} /></div><strong>{t.noData}</strong><p>{t.noDataText}</p></div>}
+                    <div className="result-footer"><span><ShieldCheck size={15} />{result?.note || t.disclaimer}</span></div>
                   </div>
                   <div className="panel field-note"><div className="note-icon"><BookOpen size={18} /></div><div><div className="section-kicker">{t.tips}</div><p>{t.tipsText}</p></div></div>
                 </div>
@@ -208,7 +283,28 @@ function App() {
             </>
           )}
 
-          {active === "detection" && <section className="panel scan-panel"><div className="panel-heading"><div><div className="section-kicker">AI TOOLKIT</div><h2>{t.quick}</h2></div></div><div className="crop-select-row"><label htmlFor="crop-detect">Select crop</label><select id="crop-detect" value={crop} onChange={e => setCrop(e.target.value)}>{cropData.map(c => <option key={c.name}>{c.name}</option>)}</select></div><div className="upload-zone">{preview ? <div className="preview-wrap"><img src={preview} alt="Leaf preview" /><button onClick={clearFile}>{t.remove}</button></div> : <><div className="upload-icon"><UploadCloud size={25} /></div><strong>{t.uploadTitle}</strong><p>{t.uploadText}</p><label className="browse-btn"><Camera size={16} />{t.browse}<input type="file" accept="image/*" onChange={e => chooseFile(e.target.files?.[0])} /></label></>}</div>{notice && <div className="notice">{notice}</div>}<button className="primary-btn analyze-btn" onClick={analyze} disabled={loading}>{loading ? t.analyzing : t.analyze}</button>{result && <div className="diagnosis-result"><h2>{pretty(result.prediction)}</h2><strong>{Number(result.confidence || 0).toFixed(2)}%</strong></div>}</section>}
+          {active === "detection" && (
+            <section className="main-grid">
+              <div className="panel scan-panel">
+                <div className="panel-heading"><div><div className="section-kicker">AI TOOLKIT</div><h2>{t.quick}</h2><p>{t.tipsText}</p></div><div className="heading-icon"><ScanLine size={20} /></div></div>
+                <div className="crop-select-row"><label htmlFor="crop-detect">Select crop</label><div className="select-wrap"><Sprout size={16} /><select id="crop-detect" value={crop} onChange={e => { setCrop(e.target.value); setResult(null); setNotice(""); }}>{cropData.map(c => <option key={c.name} value={c.name}>{lang === "te" ? c.te : c.name}</option>)}</select></div></div>
+                <div className={`upload-zone ${preview ? "has-preview" : ""}`} onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); chooseFile(e.dataTransfer.files?.[0]); }}>
+                  {preview ? <div className="preview-wrap"><img src={preview} alt="Leaf preview" /><div className="preview-meta"><span className="file-icon"><Camera size={17} /></span><div><strong>{file?.name}</strong><small>{(file.size / 1024).toFixed(0)} KB</small></div><button onClick={clearFile} aria-label={t.remove}><X size={17} /></button></div></div> :
+                    <><div className="upload-icon"><UploadCloud size={25} /></div><strong>{t.uploadTitle}</strong><p>{t.uploadText}</p><label className="browse-btn"><Camera size={16} />{t.browse}<input type="file" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" onChange={e => { chooseFile(e.target.files?.[0]); e.target.value = ""; }} /></label></>}
+                </div>
+                {notice && <div className="notice"><AlertCircle size={16} />{notice}</div>}
+                <button className="primary-btn analyze-btn" onClick={analyze} disabled={loading}><ScanLine size={17} />{loading ? t.analyzing : t.analyze}<ArrowUpRight size={16} /></button>
+                <div className="model-warning"><ShieldCheck size={16} /><span>{t.modelNote}</span></div>
+              </div>
+              <div className="right-stack">
+                <div className="panel result-panel">
+                  <div className="panel-heading compact"><div><div className="section-kicker">LATEST SCAN</div><h2>{result ? t.complete : t.noData}</h2></div><span className="pending-tag">{result ? "Done" : t.pending}</span></div>
+                  {result ? renderPredictionDetails() : <div className="empty-result"><div className="leaf-illustration"><Leaf size={32} /></div><strong>{t.noData}</strong><p>{t.noDataText}</p></div>}
+                  <div className="result-footer"><span><ShieldCheck size={15} />{result?.note || t.disclaimer}</span></div>
+                </div>
+              </div>
+            </section>
+          )}
 
           {active === "crops" && <section className="panel crop-panel"><div className="panel-heading"><div><div className="section-kicker">AGROVISION AI</div><h2>{t.supported}</h2><p>{t.supportedSub}</p></div></div><div className="crop-table-wrap"><table><thead><tr><th>{t.cropName}</th><th>{t.category}</th><th>{t.condition}</th></tr></thead><tbody>{cropData.map(c => <tr key={c.name}><td><div className="crop-cell"><span className="crop-emoji">{c.icon}</span><strong>{lang === "te" ? c.te : c.name}</strong></div></td><td>{c.type}</td><td>{c.name === "Tomato" ? "AI model available" : "Coming soon"}</td></tr>)}</tbody></table></div></section>}
 

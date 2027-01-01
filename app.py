@@ -7,7 +7,7 @@ from collections import defaultdict, deque
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -186,14 +186,19 @@ async def predict(request: Request, file: UploadFile = File(...)):
                 detail="Invalid request size."
             )
 
-    if file.content_type not in {
+    content_type = (file.content_type or "").split(";", 1)[0].strip().lower()
+
+    if content_type not in {
+        "",
+        "application/octet-stream",
         "image/jpeg",
+        "image/jpg",
         "image/png",
         "image/webp"
     }:
         raise HTTPException(
             status_code=415,
-            detail="Upload JPG, PNG or WEBP."
+            detail="Unsupported file type. Upload a JPG, PNG, or WEBP leaf photo (up to 5 MB)."
         )
 
     try:
@@ -222,7 +227,7 @@ async def predict(request: Request, file: UploadFile = File(...)):
                 check_image.verify()
 
             with Image.open(io.BytesIO(raw)) as source:
-                image = source.convert("RGB")
+                image = ImageOps.exif_transpose(source).convert("RGB")
 
         except (
             UnidentifiedImageError,
@@ -238,7 +243,13 @@ async def predict(request: Request, file: UploadFile = File(...)):
         height = int(input_details[0]["shape"][1])
         width = int(input_details[0]["shape"][2])
 
-        image = image.resize((width, height))
+        image = ImageOps.pad(
+            image,
+            (width, height),
+            method=Image.Resampling.BILINEAR,
+            color=(128, 128, 128),
+            centering=(0.5, 0.5),
+        )
 
         # IMPORTANT:
         # The TFLite model already contains:
@@ -340,12 +351,31 @@ async def predict(request: Request, file: UploadFile = File(...)):
             for i in top_indices
         ]
 
+        second_confidence = (
+            float(predictions[int(top_indices[1])] * 100)
+            if len(top_indices) > 1
+            else 0.0
+        )
+
+        if confidence < 50:
+            note = (
+                "Low confidence. Image may be unclear or unsuitable. "
+                "Retake a clear, well-lit photo of one tomato leaf and confirm with an agricultural expert."
+            )
+        elif confidence - second_confidence < 15:
+            note = (
+                "Top predictions are close. Retake a clear photo in natural light "
+                "and confirm with an agricultural expert."
+            )
+        else:
+            note = "AI prediction only. Confirm with an agricultural expert."
+
         return {
             "crop": "Tomato",
             "prediction": class_names[best_index],
             "confidence": round(confidence, 2),
             "top3": top3,
-            "note": "AI prediction only. Confirm with an agricultural expert."
+            "note": note
         }
 
     except HTTPException:
