@@ -1427,7 +1427,7 @@ function App() {
           </div>
 
           <div className="footer-credit">
-            Founded &amp; Developed by <span>J.Bala Subramanyam (balu)</span>
+            Designed &amp; Developed by <span>J. Bala Subramanyam</span>
           </div>
         </div>
       </footer>
