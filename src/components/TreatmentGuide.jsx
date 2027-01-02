@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { GUIDE_UI, KVK_FALLBACK, getDiseaseGuide } from "../data/treatmentGuide";
 import { getGuideEntryByKey } from "../data/guideSlugs.js";
+import { buildGuideSpeechText } from "../utils/speech.js";
+import VoiceControls from "./VoiceControls.jsx";
 import { pretty } from "../data/agroData";
 
 const CATEGORY_CLASS = {
@@ -142,6 +144,22 @@ export default function TreatmentGuide({
           {isCloseMatch && <p className="guide-warn-sub">{ui.closeMatchReminder}</p>}
         </div>
       </div>
+
+      {/* Browser Text-to-Speech Voice Assistance */}
+      <VoiceControls
+        text={buildGuideSpeechText({
+          guide,
+          lang,
+          isLowConfidence,
+          isCloseMatch,
+        })}
+        lang={lang}
+        label={
+          lang === "te"
+            ? "వ్యాధి మార్గదర్శకాన్ని వినండి"
+            : "Listen to This Guide"
+        }
+      />
 
       {/* 2 & 3. Symptoms + Possible Causes */}
       <div className="guide-grid-2">

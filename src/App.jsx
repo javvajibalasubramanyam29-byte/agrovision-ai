@@ -45,6 +45,8 @@ import TreatmentGuide from "./components/TreatmentGuide.jsx";
 import PrivacyPolicy from "./components/PrivacyPolicy.jsx";
 import GuidesIndex from "./components/GuidesIndex.jsx";
 import GuideArticle from "./components/GuideArticle.jsx";
+import VoiceControls from "./components/VoiceControls.jsx";
+import { buildPredictionSpeechText, stopAllSpeech } from "./utils/speech.js";
 
 const FEATURE_ICONS = [Sprout, BarChart3, ShieldCheck, Languages];
 
@@ -154,6 +156,20 @@ function App() {
     }
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
+  useEffect(() => {
+    stopAllSpeech();
+  }, [page, activeGuideSlug, lang, result, crop]);
+
+  useEffect(() => {
+    window.addEventListener("pagehide", stopAllSpeech);
+    window.addEventListener("beforeunload", stopAllSpeech);
+    return () => {
+      window.removeEventListener("pagehide", stopAllSpeech);
+      window.removeEventListener("beforeunload", stopAllSpeech);
+      stopAllSpeech();
+    };
   }, []);
 
   useEffect(() => {
@@ -916,6 +932,31 @@ function App() {
                               }}
                             />
                           </div>
+                          <VoiceControls
+                            compact
+                            lang={lang}
+                            label={
+                              lang === "te"
+                                ? "ఫలితాన్ని వినండి"
+                                : "Listen to Result"
+                            }
+                            text={buildPredictionSpeechText({
+                              result: {
+                                ...result,
+                                top3: Array.isArray(result.top3)
+                                  ? result.top3.map((item) => ({
+                                      ...item,
+                                      label: pretty(item.disease),
+                                    }))
+                                  : [],
+                              },
+                              lang,
+                              diseaseLabel: pretty(result.prediction),
+                              topConfidence,
+                              isLowConfidence,
+                              isCloseMatch,
+                            })}
+                          />
                         </div>
 
                         {isLowConfidence && (

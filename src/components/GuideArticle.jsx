@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 import { GUIDE_UI, KVK_FALLBACK } from "../data/treatmentGuide.js";
 import { GUIDE_ENTRIES, GUIDES_PATH } from "../data/guideSlugs.js";
+import { buildGuideSpeechText } from "../utils/speech.js";
+import VoiceControls from "./VoiceControls.jsx";
 
 const CATEGORY_CLASS = {
   fungal: "cat-fungal",
@@ -305,6 +307,16 @@ export default function GuideArticle({
             </div>
           </div>
 
+          <VoiceControls
+            text={buildGuideSpeechText({ guide, lang: primaryLang })}
+            lang={primaryLang}
+            label={
+              primaryLang === "te"
+                ? "పూర్తి తెలుగు మార్గదర్శకాన్ని వినండి"
+                : "Listen to English Guide"
+            }
+          />
+
           {/* Primary language guide content (full structured article) */}
           <GuideBodyBlocks
             guide={guide}
@@ -334,6 +346,16 @@ export default function GuideArticle({
                 <p>{secondaryUi.disclaimerText}</p>
               </div>
             </div>
+
+            <VoiceControls
+              text={buildGuideSpeechText({ guide, lang: secondaryLang })}
+              lang={secondaryLang}
+              label={
+                secondaryLang === "te"
+                  ? "పూర్తి తెలుగు మార్గదర్శకాన్ని వినండి"
+                  : "Listen to English Guide"
+              }
+            />
 
             <GuideBodyBlocks
               guide={guide}
