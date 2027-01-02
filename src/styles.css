@@ -1805,3 +1805,437 @@ tbody tr:last-child td {
     display: none;
   }
 }
+
+/* ==================== DISEASE TREATMENT GUIDE ==================== */
+.guide-section {
+  margin-top: 28px;
+  padding: 28px;
+  display: grid;
+  gap: 22px;
+}
+
+.guide-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 18px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-title-block {
+  min-width: 0;
+  flex: 1 1 300px;
+}
+
+.guide-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.guide-title-row h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(21px, 3vw, 27px);
+  line-height: 1.2;
+  color: var(--forest-950);
+}
+
+.guide-meta-sub {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+
+.guide-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.guide-cat-badge.cat-fungal {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.guide-cat-badge.cat-bacterial {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.guide-cat-badge.cat-viral {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+
+.guide-cat-badge.cat-pest {
+  background: #ffedd5;
+  color: #9a3412;
+}
+
+.guide-cat-badge.cat-nutrient {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.guide-cat-badge.cat-healthy {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.guide-conf-box {
+  min-width: 190px;
+  padding: 12px 16px;
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  display: grid;
+  gap: 5px;
+}
+
+.guide-conf-box span {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.guide-conf-box strong {
+  font-size: 20px;
+  color: var(--forest-900);
+}
+
+.guide-conf-box strong.low {
+  color: var(--warn-ink);
+}
+
+.guide-conf-track {
+  height: 7px;
+  margin-top: 2px;
+}
+
+.guide-warning-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 15px 18px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-bg);
+  border: 1px solid var(--warn-border);
+  color: var(--warn-ink);
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.guide-warning-banner svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guide-warning-banner strong {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 14px;
+}
+
+.guide-warning-banner p {
+  margin: 0;
+}
+
+.guide-warn-sub {
+  margin-top: 6px !important;
+  font-weight: 600;
+}
+
+.guide-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.guide-card {
+  background: var(--canvas);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+  min-width: 0;
+}
+
+.guide-card-head,
+.guide-block-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.guide-card-head h4,
+.guide-block-head h4 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--forest-950);
+  line-height: 1.3;
+}
+
+.guide-icon-wrap {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.guide-icon-wrap.icon-symptom {
+  background: #eaf1e8;
+  color: var(--forest-800);
+}
+
+.guide-icon-wrap.icon-cause {
+  background: #faf3e0;
+  color: var(--gold-600);
+}
+
+.guide-icon-wrap.icon-immediate {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+.guide-icon-wrap.icon-prevent {
+  background: var(--ok-bg);
+  color: var(--ok-ink);
+}
+
+.guide-icon-wrap.icon-med {
+  background: var(--forest-900);
+  color: #ffffff;
+}
+
+.guide-icon-wrap.icon-expert {
+  background: var(--gold-500);
+  color: #ffffff;
+}
+
+.guide-list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.guide-list.ordered {
+  padding-left: 20px;
+}
+
+.guide-med-block {
+  background: var(--sage-50);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  padding: 20px;
+  display: grid;
+  gap: 14px;
+}
+
+.guide-reg-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  background: var(--err-bg);
+  border: 1px solid var(--err-border);
+  border-radius: var(--radius-sm);
+  color: var(--err-ink);
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.guide-reg-note svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guide-healthy-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 15px;
+  background: var(--ok-bg);
+  border: 1px solid #b7e1c4;
+  border-radius: var(--radius-sm);
+  color: var(--ok-ink);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+
+.guide-healthy-box svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guide-med-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.guide-med-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-sm);
+  min-width: 0;
+}
+
+.guide-med-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--forest-900);
+  font-size: 15px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.guide-med-title svg {
+  color: var(--forest-700);
+  flex-shrink: 0;
+}
+
+.guide-med-dl {
+  margin: 0;
+  display: grid;
+  gap: 9px;
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+
+.guide-med-dl dt {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--sage-600);
+  margin-bottom: 2px;
+}
+
+.guide-med-dl dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+.guide-med-source {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+
+.guide-med-source span {
+  font-weight: 700;
+  color: var(--forest-800);
+}
+
+.guide-fallback-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1.5px dashed var(--gold-500);
+  border-radius: var(--radius-sm);
+  color: var(--forest-950);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.55;
+}
+
+.guide-fallback-box svg {
+  color: var(--gold-600);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.guide-fallback-box p {
+  margin: 0;
+}
+
+.guide-expert-card {
+  background: var(--gold-100);
+  border: 1px solid #ead8a6;
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
+}
+
+.guide-helpline {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(140, 106, 27, 0.22);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest-950);
+}
+
+.guide-conf-pill {
+  font-size: 13.5px;
+  color: var(--ink-muted);
+  background: var(--sage-50);
+  border: 1px solid var(--border);
+  padding: 7px 12px;
+  border-radius: 999px;
+}
+
+[data-lang="te"] .guide-cat-badge,
+[data-lang="te"] .guide-med-dl dt,
+[data-lang="te"] .guide-card-head h4,
+[data-lang="te"] .guide-block-head h4 {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+@media (max-width: 768px) {
+  .guide-section {
+    padding: 20px 16px;
+    gap: 18px;
+  }
+
+  .guide-grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .guide-conf-box {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .guide-med-block,
+  .guide-card,
+  .guide-expert-card {
+    padding: 15px 14px;
+  }
+
+  .guide-med-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

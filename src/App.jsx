@@ -32,6 +32,7 @@ import {
   pretty,
   translations,
 } from "./data/agroData.js";
+import TreatmentGuide from "./components/TreatmentGuide.jsx";
 
 const FEATURE_ICONS = [Sprout, BarChart3, ShieldCheck, Languages];
 
@@ -822,6 +823,17 @@ function App() {
                     )}
                   </div>
                 </div>
+
+                {/* Disease Problems, Solutions & Treatment Guide (separate from prediction logic) */}
+                {result && !loading && (
+                  <TreatmentGuide
+                    result={result}
+                    lang={lang}
+                    topConfidence={topConfidence}
+                    isLowConfidence={isLowConfidence}
+                    isCloseMatch={isCloseMatch}
+                  />
+                )}
 
                 {/* Session-only real scan history */}
                 {history.length > 0 && (
