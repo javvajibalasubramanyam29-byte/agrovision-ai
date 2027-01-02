@@ -115,8 +115,8 @@ export const CROPS = [
       te: "MobileNetV2 INT8 TFLite · 6 తరగతులు",
     },
     dataset: {
-      en: "Mendeley Chilli Leaf Disease (ymt8k9bjkn / w9mr3vf56s)",
-      te: "Mendeley మిరప ఆకు వ్యాధి డేటాసెట్ (ymt8k9bjkn / w9mr3vf56s)",
+      en: "Mendeley Chilli Leaf Disease (10.17632/w9mr3vf56s.1 · CC BY 4.0; dual-DOI: ymt8k9bjkn)",
+      te: "Mendeley మిరప ఆకు వ్యాధి డేటాసెట్ (10.17632/w9mr3vf56s.1 · CC BY 4.0; ymt8k9bjkn)",
     },
     classes: [
       "Bacterial Spot",
@@ -139,8 +139,8 @@ export const CROPS = [
       te: "MobileNetV3-Large INT8 TFLite · 8 తరగతులు",
     },
     dataset: {
-      en: "Mendeley RiceyLeafDisease (t46kkgh2yw / 10.17632/t46kkgh2yw.1)",
-      te: "Mendeley RiceyLeafDisease డేటాసెట్ (t46kkgh2yw)",
+      en: "Mendeley RiceyLeafDisease (10.17632/t46kkgh2yw.1 · t46kkgh2yw)",
+      te: "Mendeley RiceyLeafDisease డేటాసెట్ (10.17632/t46kkgh2yw.1)",
     },
     classes: [
       "Bacterial Leaf Blight",
@@ -181,6 +181,7 @@ export const translations = {
       detect: "Detect",
       crops: "Crops",
       about: "About",
+      privacy: "Privacy Policy",
     },
     ctaStart: "Start Detection",
     ctaExplore: "Explore Crops",
@@ -393,6 +394,7 @@ export const translations = {
       detect: "గుర్తింపు",
       crops: "పంటలు",
       about: "గురించి",
+      privacy: "గోప్యతా విధానం",
     },
     ctaStart: "పరీక్ష ప్రారంభించండి",
     ctaExplore: "పంటలను చూడండి",

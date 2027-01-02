@@ -1,0 +1,73 @@
+# AgroVision AI — Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+secrets/
+
+# Local backups & temporary files
+*.bak
+*.tmp
+*.swp
+*~
+tmp/
+uploads/
+temp_uploads/
+
+# Python environments & caches
+venv/
+.venv/
+env/
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Node.js & build outputs
+node_modules/
+dist/
+dist_preview/
+build/
+coverage/
+.vercel/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+
+# Local training artifacts & raw datasets (do NOT commit raw datasets)
+training/outputs/
+training/**/*.zip
+training/**/*.tar.gz
+training/**/*.tar
+training/**/*.tgz
+training/**/*.h5
+training/**/*.keras
+training/**/*.pt
+training/**/*.pth
+training/**/*.jpg
+training/**/*.jpeg
+training/**/*.png
+training/**/*.webp
+
+# Keep deployed model assets and source files tracked:
+# - app.py, requirements.txt, index.html, package.json, vite.config.js, vercel.json
+# - src/
+# - agrovision_tomato_tflite.zip
+# - models/agrovision_chilli_tflite.zip
+# - models/agrovision_rice_tflite.zip

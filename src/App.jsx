@@ -33,6 +33,7 @@ import {
   translations,
 } from "./data/agroData.js";
 import TreatmentGuide from "./components/TreatmentGuide.jsx";
+import PrivacyPolicy from "./components/PrivacyPolicy.jsx";
 
 const FEATURE_ICONS = [Sprout, BarChart3, ShieldCheck, Languages];
 
@@ -57,7 +58,15 @@ function CropBadge({ available, t }) {
 
 function App() {
   const [lang, setLang] = useState("en");
-  const [page, setPage] = useState("home");
+  const [page, setPage] = useState(() => {
+    if (typeof window !== "undefined") {
+      const p = window.location.pathname.replace(/\/+$/, "");
+      if (p === "/privacy" || window.location.hash === "#privacy") {
+        return "privacy";
+      }
+    }
+    return "home";
+  });
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [crop, setCrop] = useState("Tomato");
@@ -90,6 +99,12 @@ function App() {
     }
     setPage(nextPage);
     setMobileMenuOpen(false);
+    if (typeof window !== "undefined" && window.history?.replaceState) {
+      const nextUrl = nextPage === "privacy" ? "/privacy" : "/";
+      if (window.location.pathname !== nextUrl || window.location.hash) {
+        window.history.replaceState(null, "", nextUrl);
+      }
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -1030,7 +1045,7 @@ function App() {
                       className="link-card"
                       href={VERIFIED_LINKS.website}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                     >
                       <ExternalLink size={16} />
                       {t.about.links.website}
@@ -1039,7 +1054,7 @@ function App() {
                       className="link-card"
                       href={VERIFIED_LINKS.github}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                     >
                       <ArrowUpRight size={16} />
                       {t.about.links.github}
@@ -1048,7 +1063,7 @@ function App() {
                       className="link-card"
                       href={VERIFIED_LINKS.apiDocs}
                       target="_blank"
-                      rel="noreferrer"
+                      rel="noopener noreferrer"
                     >
                       <ArrowUpRight size={16} />
                       {t.about.links.apiDocs}
@@ -1060,6 +1075,9 @@ function App() {
             </section>
           </>
         )}
+
+        {/* ==================== PRIVACY POLICY PAGE ==================== */}
+        {page === "privacy" && <PrivacyPolicy lang={lang} />}
       </main>
 
       {/* ==================== FOOTER ==================== */}
@@ -1084,6 +1102,14 @@ function App() {
                     {label}
                   </button>
                 ))}
+                <button
+                  key="privacy"
+                  type="button"
+                  id="footer-privacy"
+                  onClick={() => navigate("privacy")}
+                >
+                  {t.nav.privacy}
+                </button>
                 <button type="button" onClick={toggleLang}>
                   <Globe2 size={14} />
                   {t.langToggle}
@@ -1097,7 +1123,7 @@ function App() {
                 <a
                   href={VERIFIED_LINKS.github}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   {t.about.links.github}
                   <ArrowUpRight size={14} />
@@ -1105,7 +1131,7 @@ function App() {
                 <a
                   href={VERIFIED_LINKS.apiDocs}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   {t.about.links.apiDocs}
                   <ArrowUpRight size={14} />
@@ -1113,7 +1139,7 @@ function App() {
                 <a
                   href={VERIFIED_LINKS.apiHealth}
                   target="_blank"
-                  rel="noreferrer"
+                  rel="noopener noreferrer"
                 >
                   API /health
                   <ArrowUpRight size={14} />

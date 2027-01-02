@@ -1,6 +1,6 @@
-fastapi
-uvicorn
-ai-edge-litert
-pillow
-numpy
-python-multipart
+fastapi==0.170.9
+uvicorn==0.54.0
+ai-edge-litert==2.5.1
+pillow==13.0.0
+numpy==2.6.0
+python-multipart==0.0.37

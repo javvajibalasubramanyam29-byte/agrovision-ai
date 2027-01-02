@@ -1,9 +1,12 @@
+import hashlib
 import io
+import ipaddress
 import json
+import os
+import threading
 import time
 import zipfile
-import threading
-from collections import defaultdict, deque
+from collections import OrderedDict, deque
 from pathlib import Path
 
 import numpy as np
@@ -15,6 +18,17 @@ try:
     from ai_edge_litert.interpreter import Interpreter
 except ImportError:
     from tflite_runtime.interpreter import Interpreter
+
+
+def _int_env(name, default, minimum=1):
+    raw = os.getenv(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw)
+        return value if value >= minimum else default
+    except ValueError:
+        return default
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -49,9 +63,22 @@ MODEL_REGISTRY = {
 
 MAX_UPLOAD_BYTES = 5 * 1024 * 1024
 MAX_REQUEST_BYTES = 6 * 1024 * 1024
-RATE_LIMIT_REQUESTS = 10
-RATE_LIMIT_WINDOW = 60
 
+# Rate-limiting configuration (env-overridable for Render deployment):
+# - RATE_LIMIT_REQUESTS: max /predict calls per client window (default 10)
+# - RATE_LIMIT_WINDOW: rolling window length in seconds (default 60)
+# - RATE_LIMIT_MAX_CLIENTS: hard cap on tracked client buckets (default 10000)
+# - TRUSTED_PROXY_HOPS: number of trusted reverse proxies appending to
+#   X-Forwarded-For. Defaults to 0 so arbitrary spoofed X-Forwarded-For
+#   headers are never trusted unless explicitly configured.
+RATE_LIMIT_REQUESTS = _int_env("RATE_LIMIT_REQUESTS", 10, minimum=1)
+RATE_LIMIT_WINDOW = _int_env("RATE_LIMIT_WINDOW", 60, minimum=1)
+RATE_LIMIT_MAX_CLIENTS = _int_env("RATE_LIMIT_MAX_CLIENTS", 10_000, minimum=100)
+TRUSTED_PROXY_HOPS = _int_env("TRUSTED_PROXY_HOPS", 0, minimum=0)
+
+# Both Vercel origins currently serve the identical production deployment
+# (verified ETag match on 2027-01-02). Confirm ownership of the secondary
+# alias in the Vercel dashboard before removing it.
 ALLOWED_ORIGINS = [
     "https://agrovision-ai-balu.vercel.app",
     "https://agrovision-ai-tau-eight.vercel.app",
@@ -74,24 +101,115 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 
-_requests = defaultdict(deque)
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault(
+        "Referrer-Policy", "strict-origin-when-cross-origin"
+    )
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), geolocation=(), microphone=()"
+    )
+
+    forwarded_proto = (
+        request.headers.get("x-forwarded-proto", "")
+        .split(",", 1)[0]
+        .strip()
+        .lower()
+    )
+    if request.url.scheme == "https" or forwarded_proto == "https":
+        response.headers.setdefault(
+            "Strict-Transport-Security",
+            "max-age=31536000; includeSubDomains",
+        )
+
+    path = request.url.path
+    if path in ("/docs", "/docs/oauth2-redirect", "/openapi.json"):
+        # Keep Swagger UI functional while still blocking clickjacking.
+        response.headers.setdefault(
+            "Content-Security-Policy", "frame-ancestors 'none'"
+        )
+    else:
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'none'; frame-ancestors 'none'",
+        )
+
+    return response
+
+
+_requests = OrderedDict()
+_last_sweep = time.monotonic()
 _rate_lock = threading.Lock()
 loaded_models = {}
 
 
-def check_rate_limit(client_key):
+def get_client_key(request: Request) -> str:
+    peer = request.client.host if request.client and request.client.host else "unknown"
+    candidate = peer
+
+    if TRUSTED_PROXY_HOPS > 0:
+        xff = request.headers.get("x-forwarded-for", "")
+        if xff:
+            chain = [part.strip() for part in xff.split(",") if part.strip()]
+            if len(chain) >= TRUSTED_PROXY_HOPS:
+                proxy_entry = chain[-TRUSTED_PROXY_HOPS]
+                try:
+                    candidate = str(ipaddress.ip_address(proxy_entry))
+                except ValueError:
+                    candidate = peer
+
+    # Hash client identifier in memory so raw IPs are neither stored in the
+    # rate-limit table nor written to application logs.
+    return hashlib.sha256(candidate.encode("utf-8")).hexdigest()[:24]
+
+
+def _prune_expired_locked(now: float) -> None:
+    stale_keys = []
+    for key, bucket in _requests.items():
+        while bucket and now - bucket[0] > RATE_LIMIT_WINDOW:
+            bucket.popleft()
+        if not bucket:
+            stale_keys.append(key)
+    for key in stale_keys:
+        del _requests[key]
+
+
+def check_rate_limit(client_key: str) -> None:
+    global _last_sweep
     now = time.monotonic()
 
     with _rate_lock:
-        bucket = _requests[client_key]
+        if (
+            now - _last_sweep >= RATE_LIMIT_WINDOW
+            or len(_requests) >= RATE_LIMIT_MAX_CLIENTS
+        ):
+            _prune_expired_locked(now)
+            _last_sweep = now
+
+        bucket = _requests.get(client_key)
+        if bucket is None:
+            while len(_requests) >= RATE_LIMIT_MAX_CLIENTS:
+                _requests.popitem(last=False)
+            bucket = deque()
+            _requests[client_key] = bucket
+        else:
+            _requests.move_to_end(client_key)
 
         while bucket and now - bucket[0] > RATE_LIMIT_WINDOW:
             bucket.popleft()
 
         if len(bucket) >= RATE_LIMIT_REQUESTS:
+            retry_after = max(
+                1, int(RATE_LIMIT_WINDOW - (now - bucket[0])) + 1
+            )
             raise HTTPException(
                 status_code=429,
-                detail="Too many requests. Please wait one minute."
+                detail="Too many requests. Please wait one minute.",
+                headers={"Retry-After": str(retry_after)},
             )
 
         bucket.append(now)
@@ -180,7 +298,6 @@ def load_all_models():
             print(
                 f"MODEL LOAD ERROR ({crop_key}):",
                 type(exc).__name__,
-                str(exc),
             )
 
 
@@ -254,8 +371,8 @@ async def predict(
     crop: str = Form("tomato"),
 ):
 
-    client_ip = request.client.host if request.client else "unknown"
-    check_rate_limit(client_ip)
+    client_key = get_client_key(request)
+    check_rate_limit(client_key)
 
     crop_key = (crop or "").strip().lower()
     if not crop_key:
@@ -500,7 +617,6 @@ async def predict(
         print(
             "PREDICTION ERROR:",
             type(exc).__name__,
-            str(exc)
         )
 
         raise HTTPException(
