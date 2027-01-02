@@ -1298,24 +1298,38 @@ function App() {
                       <ExternalLink size={16} />
                       {t.about.links.website}
                     </a>
-                    <a
-                      className="link-card"
-                      href={VERIFIED_LINKS.github}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ArrowUpRight size={16} />
-                      {t.about.links.github}
-                    </a>
-                    <a
-                      className="link-card"
-                      href={VERIFIED_LINKS.apiDocs}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      <ArrowUpRight size={16} />
-                      {t.about.links.apiDocs}
-                    </a>
+                  </div>
+                  <div className="dev-resources">
+                    <h3>{t.about.devResourcesTitle}</h3>
+                    <div className="links-row">
+                      <a
+                        className="link-card"
+                        href={VERIFIED_LINKS.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ArrowUpRight size={16} />
+                        {t.about.links.github}
+                      </a>
+                      <a
+                        className="link-card"
+                        href={VERIFIED_LINKS.apiDocs}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ArrowUpRight size={16} />
+                        {t.about.links.apiDocs}
+                      </a>
+                      <a
+                        className="link-card"
+                        href={VERIFIED_LINKS.apiHealth}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        <ArrowUpRight size={16} />
+                        {t.about.links.apiHealth}
+                      </a>
+                    </div>
                   </div>
                   <p className="small-note">{t.about.noFakeContact}</p>
                 </div>
@@ -1403,36 +1417,6 @@ function App() {
                   <Globe2 size={14} />
                   {t.langToggle}
                 </button>
-              </div>
-            </div>
-
-            <div>
-              <h4>{t.footer.linksTitle}</h4>
-              <div className="footer-links">
-                <a
-                  href={VERIFIED_LINKS.github}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t.about.links.github}
-                  <ArrowUpRight size={14} />
-                </a>
-                <a
-                  href={VERIFIED_LINKS.apiDocs}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  {t.about.links.apiDocs}
-                  <ArrowUpRight size={14} />
-                </a>
-                <a
-                  href={VERIFIED_LINKS.apiHealth}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  API /health
-                  <ArrowUpRight size={14} />
-                </a>
               </div>
             </div>
           </div>

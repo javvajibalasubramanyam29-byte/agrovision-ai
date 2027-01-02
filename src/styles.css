@@ -1460,10 +1460,12 @@ tbody tr:last-child td {
 /* ==================== ABOUT PAGE ==================== */
 .about-grid {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 24px;
 }
 
 .about-card {
+  min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
@@ -1565,6 +1567,23 @@ tbody tr:last-child td {
   border-color: var(--forest-800);
 }
 
+.dev-resources {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+}
+
+.dev-resources h3 {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--forest-950);
+  margin: 0;
+}
+
+.dev-resources .links-row {
+  margin-top: 12px;
+}
+
 .small-note {
   margin-top: 14px !important;
   font-size: 13px !important;
@@ -1581,8 +1600,10 @@ tbody tr:last-child td {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) minmax(0, 1fr);
-  gap: 40px;
+  grid-template-columns: minmax(0, 1.6fr) minmax(200px, 0.6fr);
+  justify-content: space-between;
+  align-items: start;
+  gap: 48px;
   padding-bottom: 36px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
@@ -1713,7 +1734,8 @@ tbody tr:last-child td {
   }
 
   .footer-grid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.8fr);
+    gap: 32px;
   }
 
   .crop-dir-card {

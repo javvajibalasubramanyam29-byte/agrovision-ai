@@ -373,10 +373,12 @@ export const translations = {
       contactTitle: "Project links & resources",
       contactText:
         "Explore the verified source repository, live website, and API documentation below.",
+      devResourcesTitle: "Developer Resources",
       links: {
         website: "Live website",
         github: "GitHub repository",
         apiDocs: "Backend API documentation",
+        apiHealth: "API /health",
       },
       noFakeContact:
         "Only verified project links are listed here. No external support hotline or commercial certification is claimed.",
@@ -384,7 +386,6 @@ export const translations = {
     footer: {
       desc: "Lightweight crop leaf disease screening in English and Telugu, built with TensorFlow Lite, FastAPI, and React.",
       navTitle: "Navigation",
-      linksTitle: "Verified Links",
       disclaimer: "AI screening tool only. Confirm diagnoses with a qualified agricultural expert.",
       rights: "AgroVision AI · Open agricultural AI project",
     },
@@ -583,10 +584,12 @@ export const translations = {
       ],
       contactTitle: "ప్రాజెక్ట్ లింకులు & వనరులు",
       contactText: "ధృవీకరించబడిన లైవ్ వెబ్‌సైట్, GitHub కోడ్ మరియు API డాక్యుమెంటేషన్‌ను క్రింద చూడండి.",
+      devResourcesTitle: "డెవలపర్ వనరులు",
       links: {
         website: "లైవ్ వెబ్‌సైట్",
         github: "GitHub రిపాజిటరీ",
         apiDocs: "బ్యాకెండ్ API డాక్యుమెంటేషన్",
+        apiHealth: "API /health",
       },
       noFakeContact:
         "ధృవీకరించబడిన ప్రాజెక్ట్ లింకులు మాత్రమే ఇక్కడ ఉన్నాయి. ఎలాంటి కల్పిత ఫోన్ నంబర్లు లేదా సర్టిఫికేషన్లు చేర్చబడలేదు.",
@@ -594,7 +597,6 @@ export const translations = {
     footer: {
       desc: "TensorFlow Lite, FastAPI మరియు Reactతో నిర్మించిన తెలుగు & ఇంగ్లీష్ పంట ఆకు వ్యాధి పరీక్షా ప్లాట్‌ఫామ్.",
       navTitle: "నావిగేషన్",
-      linksTitle: "ధృవీకరించబడిన లింకులు",
       disclaimer: "AI ప్రాథమిక పరీక్ష మాత్రమే. అర్హత గల వ్యవసాయ నిపుణుడితో నిర్ధారించుకోండి.",
       rights: "AgroVision AI · వ్యవసాయ AI ప్రాజెక్ట్",
     },
