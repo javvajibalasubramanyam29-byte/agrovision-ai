@@ -51,6 +51,7 @@ Desktop.ini
 .idea/
 
 # Local training artifacts & raw datasets (do NOT commit raw datasets)
+training/
 training/outputs/
 training/**/*.zip
 training/**/*.tar.gz

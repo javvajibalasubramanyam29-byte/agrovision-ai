@@ -1,6 +1,7 @@
 import {
   Activity,
   AlertTriangle,
+  ArrowRight,
   CheckCircle2,
   FlaskConical,
   HelpCircle,
@@ -11,6 +12,7 @@ import {
   Wrench,
 } from "lucide-react";
 import { GUIDE_UI, KVK_FALLBACK, getDiseaseGuide } from "../data/treatmentGuide";
+import { getGuideEntryByKey } from "../data/guideSlugs.js";
 import { pretty } from "../data/agroData";
 
 const CATEGORY_CLASS = {
@@ -28,12 +30,14 @@ export default function TreatmentGuide({
   topConfidence,
   isLowConfidence,
   isCloseMatch,
+  onOpenGuide,
 }) {
   if (!result?.prediction) return null;
 
   const ui = GUIDE_UI[lang] || GUIDE_UI.en;
   const fallback = KVK_FALLBACK[lang] || KVK_FALLBACK.en;
   const guide = getDiseaseGuide(result.prediction);
+  const guideEntry = getGuideEntryByKey(result.prediction);
   const conf = Number(topConfidence || 0);
 
   if (!guide) {
@@ -84,6 +88,34 @@ export default function TreatmentGuide({
           <small className="guide-meta-sub">
             {result.crop} · {pretty(result.prediction)}
           </small>
+          {guideEntry && (
+            <div className="guide-permalink-row">
+              <a
+                className="guide-permalink-btn"
+                href={guideEntry.path}
+                onClick={(e) => {
+                  if (
+                    onOpenGuide &&
+                    e.button === 0 &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey
+                  ) {
+                    e.preventDefault();
+                    onOpenGuide(guideEntry.slug);
+                  }
+                }}
+              >
+                <span>
+                  {lang === "te"
+                    ? "పూర్తి మార్గదర్శకం చదవండి"
+                    : "Read Full Guide"}
+                </span>
+                <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+          )}
         </div>
 
         <div className="guide-conf-box">

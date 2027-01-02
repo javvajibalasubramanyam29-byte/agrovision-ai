@@ -1,8 +1,17 @@
 {
+  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/privacy",
       "destination": "/index.html"
+    },
+    {
+      "source": "/guides",
+      "destination": "/guides/index.html"
+    },
+    {
+      "source": "/guides/:slug",
+      "destination": "/guides/:slug/index.html"
     }
   ],
   "headers": [

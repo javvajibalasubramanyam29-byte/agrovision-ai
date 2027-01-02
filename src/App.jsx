@@ -5,6 +5,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  BookOpen,
   Camera,
   CheckCircle2,
   Clock,
@@ -32,8 +33,18 @@ import {
   pretty,
   translations,
 } from "./data/agroData.js";
+import {
+  GUIDES_PATH,
+  PAGE_SEO_META,
+  getGuideEntryBySlug,
+  getGuidePathByKey,
+  getGuideSeoMeta,
+  parseGuideSlugFromPath,
+} from "./data/guideSlugs.js";
 import TreatmentGuide from "./components/TreatmentGuide.jsx";
 import PrivacyPolicy from "./components/PrivacyPolicy.jsx";
+import GuidesIndex from "./components/GuidesIndex.jsx";
+import GuideArticle from "./components/GuideArticle.jsx";
 
 const FEATURE_ICONS = [Sprout, BarChart3, ShieldCheck, Languages];
 
@@ -56,17 +67,51 @@ function CropBadge({ available, t }) {
   );
 }
 
+function readRouteFromLocation() {
+  if (typeof window === "undefined") {
+    return { page: "home", guideSlug: null };
+  }
+  const cleanPath = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (cleanPath === "/privacy" || window.location.hash === "#privacy") {
+    return { page: "privacy", guideSlug: null };
+  }
+  if (cleanPath === GUIDES_PATH) {
+    return { page: "guides", guideSlug: null };
+  }
+  const matchedSlug = parseGuideSlugFromPath(cleanPath);
+  if (matchedSlug) {
+    return { page: "guide", guideSlug: matchedSlug };
+  }
+  return { page: "home", guideSlug: null };
+}
+
+function updateHeadSeoMeta({ title, description, canonicalUrl }) {
+  if (typeof document === "undefined") return;
+  document.title = title;
+
+  let descTag = document.querySelector('meta[name="description"]');
+  if (!descTag) {
+    descTag = document.createElement("meta");
+    descTag.setAttribute("name", "description");
+    document.head.appendChild(descTag);
+  }
+  descTag.setAttribute("content", description);
+
+  let canonicalTag = document.querySelector('link[rel="canonical"]');
+  if (!canonicalTag) {
+    canonicalTag = document.createElement("link");
+    canonicalTag.setAttribute("rel", "canonical");
+    document.head.appendChild(canonicalTag);
+  }
+  canonicalTag.setAttribute("href", canonicalUrl);
+}
+
 function App() {
   const [lang, setLang] = useState("en");
-  const [page, setPage] = useState(() => {
-    if (typeof window !== "undefined") {
-      const p = window.location.pathname.replace(/\/+$/, "");
-      if (p === "/privacy" || window.location.hash === "#privacy") {
-        return "privacy";
-      }
-    }
-    return "home";
-  });
+  const initialRoute = readRouteFromLocation();
+  const [page, setPage] = useState(initialRoute.page);
+  const [activeGuideSlug, setActiveGuideSlug] = useState(initialRoute.guideSlug);
+  const [guidesCropFilter, setGuidesCropFilter] = useState("All");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const [crop, setCrop] = useState("Tomato");
@@ -81,9 +126,35 @@ function App() {
   const fileInputRef = useRef(null);
   const t = translations[lang];
 
+  const activeGuideEntry =
+    page === "guide" && activeGuideSlug
+      ? getGuideEntryBySlug(activeGuideSlug)
+      : null;
+
   useEffect(() => {
     document.documentElement.lang = lang;
   }, [lang]);
+
+  useEffect(() => {
+    if (page === "guide" && activeGuideEntry) {
+      updateHeadSeoMeta(getGuideSeoMeta(activeGuideEntry));
+    } else if (page === "guides") {
+      updateHeadSeoMeta(PAGE_SEO_META.guides);
+    } else {
+      updateHeadSeoMeta(PAGE_SEO_META[page] || PAGE_SEO_META.home);
+    }
+  }, [page, activeGuideEntry]);
+
+  useEffect(() => {
+    function handlePopState() {
+      const next = readRouteFromLocation();
+      setPage(next.page);
+      setActiveGuideSlug(next.guideSlug);
+      setMobileMenuOpen(false);
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -92,17 +163,42 @@ function App() {
   }, [preview]);
 
   function navigate(nextPage, selectedCropName) {
-    if (selectedCropName) {
+    if (nextPage === "guides") {
+      setGuidesCropFilter(selectedCropName || "All");
+    } else if (selectedCropName) {
       setCrop(selectedCropName);
       setResult(null);
       setNotice(null);
     }
+    setActiveGuideSlug(null);
     setPage(nextPage);
     setMobileMenuOpen(false);
-    if (typeof window !== "undefined" && window.history?.replaceState) {
-      const nextUrl = nextPage === "privacy" ? "/privacy" : "/";
+    if (typeof window !== "undefined" && window.history?.pushState) {
+      const nextUrl =
+        nextPage === "privacy"
+          ? "/privacy"
+          : nextPage === "guides"
+          ? GUIDES_PATH
+          : "/";
       if (window.location.pathname !== nextUrl || window.location.hash) {
-        window.history.replaceState(null, "", nextUrl);
+        window.history.pushState(null, "", nextUrl);
+      }
+    }
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openGuide(slug) {
+    const entry = getGuideEntryBySlug(slug);
+    if (!entry) {
+      navigate("guides");
+      return;
+    }
+    setActiveGuideSlug(entry.slug);
+    setPage("guide");
+    setMobileMenuOpen(false);
+    if (typeof window !== "undefined" && window.history?.pushState) {
+      if (window.location.pathname !== entry.path || window.location.hash) {
+        window.history.pushState(null, "", entry.path);
       }
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -246,6 +342,7 @@ function App() {
     ["home", t.nav.home],
     ["detect", t.nav.detect],
     ["crops", t.nav.crops],
+    ["guides", t.nav.guides],
     ["about", t.nav.about],
   ];
 
@@ -282,18 +379,44 @@ function App() {
           </button>
 
           <nav className="nav-links" aria-label="Primary navigation">
-            {navItems.map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                id={`nav-${id}`}
-                className={`nav-item ${page === id ? "active" : ""}`}
-                onClick={() => navigate(id)}
-                aria-current={page === id ? "page" : undefined}
-              >
-                {label}
-              </button>
-            ))}
+            {navItems.map(([id, label]) => {
+              const isActive =
+                page === id || (id === "guides" && page === "guide");
+              return id === "guides" ? (
+                <a
+                  key={id}
+                  id={`nav-${id}`}
+                  href={GUIDES_PATH}
+                  className={`nav-item ${isActive ? "active" : ""}`}
+                  aria-current={isActive ? "page" : undefined}
+                  onClick={(e) => {
+                    if (
+                      e.button === 0 &&
+                      !e.metaKey &&
+                      !e.ctrlKey &&
+                      !e.shiftKey &&
+                      !e.altKey
+                    ) {
+                      e.preventDefault();
+                      navigate(id);
+                    }
+                  }}
+                >
+                  {label}
+                </a>
+              ) : (
+                <button
+                  key={id}
+                  type="button"
+                  id={`nav-${id}`}
+                  className={`nav-item ${isActive ? "active" : ""}`}
+                  onClick={() => navigate(id)}
+                  aria-current={isActive ? "page" : undefined}
+                >
+                  {label}
+                </button>
+              );
+            })}
           </nav>
 
           <div className="nav-actions">
@@ -330,16 +453,40 @@ function App() {
         </div>
 
         <div className={`mobile-menu ${mobileMenuOpen ? "open" : ""}`}>
-          {navItems.map(([id, label]) => (
-            <button
-              key={id}
-              type="button"
-              className={`nav-item ${page === id ? "active" : ""}`}
-              onClick={() => navigate(id)}
-            >
-              {label}
-            </button>
-          ))}
+          {navItems.map(([id, label]) => {
+            const isActive =
+              page === id || (id === "guides" && page === "guide");
+            return id === "guides" ? (
+              <a
+                key={id}
+                href={GUIDES_PATH}
+                className={`nav-item ${isActive ? "active" : ""}`}
+                onClick={(e) => {
+                  if (
+                    e.button === 0 &&
+                    !e.metaKey &&
+                    !e.ctrlKey &&
+                    !e.shiftKey &&
+                    !e.altKey
+                  ) {
+                    e.preventDefault();
+                    navigate(id);
+                  }
+                }}
+              >
+                {label}
+              </a>
+            ) : (
+              <button
+                key={id}
+                type="button"
+                className={`nav-item ${isActive ? "active" : ""}`}
+                onClick={() => navigate(id)}
+              >
+                {label}
+              </button>
+            );
+          })}
           <button
             type="button"
             className="btn btn-primary"
@@ -451,14 +598,29 @@ function App() {
                         </p>
                         <div className="crop-card-foot">
                           {c.available ? (
-                            <button
-                              type="button"
-                              className="btn btn-primary btn-sm full-width"
-                              onClick={() => navigate("detect", c.name)}
-                            >
-                              {t.status.scanPrefix} {cropDisplayName(c)}
-                              <ArrowRight size={15} />
-                            </button>
+                            <>
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm full-width"
+                                onClick={() => navigate("detect", c.name)}
+                              >
+                                {t.status.scanPrefix} {cropDisplayName(c)}
+                                <ArrowRight size={15} />
+                              </button>
+                              <a
+                                className="crop-guides-inline-link"
+                                href={`${GUIDES_PATH}#guides-${c.id}`}
+                                onClick={(e) => {
+                                  if (e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
+                                    e.preventDefault();
+                                    navigate("guides", c.name);
+                                  }
+                                }}
+                              >
+                                <BookOpen size={14} aria-hidden="true" />
+                                <span>{t.status.guidesLink}</span>
+                              </a>
+                            </>
                           ) : (
                             <button
                               type="button"
@@ -847,6 +1009,7 @@ function App() {
                     topConfidence={topConfidence}
                     isLowConfidence={isLowConfidence}
                     isCloseMatch={isCloseMatch}
+                    onOpenGuide={openGuide}
                   />
                 )}
 
@@ -934,14 +1097,39 @@ function App() {
                               {t.cropsPage.supportedClasses} ({c.classes.length})
                             </div>
                             <div className="class-chips">
-                              {c.classes.map((cls) => (
-                                <span className="class-chip" key={cls}>
-                                  {pretty(cls)}
-                                </span>
-                              ))}
+                              {c.classes.map((cls) => {
+                                const guideHref = getGuidePathByKey(cls);
+                                return guideHref ? (
+                                  <a
+                                    className="class-chip class-chip-link"
+                                    key={cls}
+                                    href={guideHref}
+                                    onClick={(e) => {
+                                      if (
+                                        e.button === 0 &&
+                                        !e.metaKey &&
+                                        !e.ctrlKey &&
+                                        !e.shiftKey &&
+                                        !e.altKey
+                                      ) {
+                                        e.preventDefault();
+                                        openGuide(
+                                          guideHref.replace(/^\/guides\//, "")
+                                        );
+                                      }
+                                    }}
+                                  >
+                                    {pretty(cls)}
+                                  </a>
+                                ) : (
+                                  <span className="class-chip" key={cls}>
+                                    {pretty(cls)}
+                                  </span>
+                                );
+                              })}
                             </div>
                           </div>
-                          <div>
+                          <div className="crop-dir-actions">
                             <button
                               type="button"
                               className="btn btn-primary btn-sm"
@@ -950,6 +1138,25 @@ function App() {
                               <ScanLine size={15} />
                               {t.status.scanPrefix} {cropDisplayName(c)}
                             </button>
+                            <a
+                              className="btn btn-secondary btn-sm"
+                              href={`${GUIDES_PATH}#guides-${c.id}`}
+                              onClick={(e) => {
+                                if (
+                                  e.button === 0 &&
+                                  !e.metaKey &&
+                                  !e.ctrlKey &&
+                                  !e.shiftKey &&
+                                  !e.altKey
+                                ) {
+                                  e.preventDefault();
+                                  navigate("guides", c.name);
+                                }
+                              }}
+                            >
+                              <BookOpen size={15} aria-hidden="true" />
+                              {t.status.guidesLink}
+                            </a>
                           </div>
                         </>
                       ) : (
@@ -1076,6 +1283,26 @@ function App() {
           </>
         )}
 
+        {/* ==================== DISEASE GUIDES INDEX PAGE ==================== */}
+        {page === "guides" && (
+          <GuidesIndex
+            lang={lang}
+            initialCropFilter={guidesCropFilter}
+            onOpenGuide={openGuide}
+            onNavigate={navigate}
+          />
+        )}
+
+        {/* ==================== STANDALONE DISEASE GUIDE ARTICLE ==================== */}
+        {page === "guide" && activeGuideEntry && (
+          <GuideArticle
+            entry={activeGuideEntry}
+            lang={lang}
+            onNavigate={navigate}
+            onOpenGuide={openGuide}
+          />
+        )}
+
         {/* ==================== PRIVACY POLICY PAGE ==================== */}
         {page === "privacy" && <PrivacyPolicy lang={lang} />}
       </main>
@@ -1097,11 +1324,32 @@ function App() {
             <div>
               <h4>{t.footer.navTitle}</h4>
               <div className="footer-links">
-                {navItems.map(([id, label]) => (
-                  <button key={id} type="button" onClick={() => navigate(id)}>
-                    {label}
-                  </button>
-                ))}
+                {navItems.map(([id, label]) =>
+                  id === "guides" ? (
+                    <a
+                      key={id}
+                      href={GUIDES_PATH}
+                      onClick={(e) => {
+                        if (
+                          e.button === 0 &&
+                          !e.metaKey &&
+                          !e.ctrlKey &&
+                          !e.shiftKey &&
+                          !e.altKey
+                        ) {
+                          e.preventDefault();
+                          navigate(id);
+                        }
+                      }}
+                    >
+                      {label}
+                    </a>
+                  ) : (
+                    <button key={id} type="button" onClick={() => navigate(id)}>
+                      {label}
+                    </button>
+                  )
+                )}
                 <button
                   key="privacy"
                   type="button"
